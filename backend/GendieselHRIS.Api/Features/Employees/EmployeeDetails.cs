@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using GendieselHRIS.Api.Common.Persistence;
-using GendieselHRIS.Api.Domain;
+using GendieselHRIS.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace GendieselHRIS.Api.Features.Employees;

@@ -1,5 +1,5 @@
 using System.Linq.Expressions;
-using GendieselHRIS.Api.Domain;
+using GendieselHRIS.Api.Models;
 
 namespace GendieselHRIS.Api.Features.Departments;
 

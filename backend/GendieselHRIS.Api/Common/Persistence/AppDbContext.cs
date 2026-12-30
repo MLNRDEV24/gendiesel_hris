@@ -1,4 +1,4 @@
-using GendieselHRIS.Api.Domain;
+using GendieselHRIS.Api.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<ManpowerForm> ManpowerForms => Set<ManpowerForm>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -27,6 +28,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             department.Property(d => d.Name).HasMaxLength(100).IsRequired();
             department.Property(d => d.Description).HasMaxLength(500);
             department.HasIndex(d => d.Name).IsUnique();
+        });
+
+        builder.Entity<ManpowerForm>(form =>
+        {
+            form.Property(f => f.JobTitle).HasMaxLength(150).IsRequired();
+            form.Property(f => f.Description).HasMaxLength(2000);
+            // Stored as text so the table stays readable and reordering the enum is safe.
+            form.Property(f => f.Status).HasConversion<string>().HasMaxLength(20);
         });
 
         builder.Entity<Employee>(employee =>

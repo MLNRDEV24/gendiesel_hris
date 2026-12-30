@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using System.Text;
-using GendieselHRIS.Api.Domain;
+using GendieselHRIS.Api.Models;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;

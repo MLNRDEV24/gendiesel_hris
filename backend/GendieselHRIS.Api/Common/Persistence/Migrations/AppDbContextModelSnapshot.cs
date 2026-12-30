@@ -22,7 +22,7 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("GendieselHRIS.Api.Domain.ApplicationUser", b =>
+            modelBuilder.Entity("GendieselHRIS.Api.Models.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -107,7 +107,7 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
-            modelBuilder.Entity("GendieselHRIS.Api.Domain.Department", b =>
+            modelBuilder.Entity("GendieselHRIS.Api.Models.Department", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -139,7 +139,7 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
                     b.ToTable("Departments");
                 });
 
-            modelBuilder.Entity("GendieselHRIS.Api.Domain.Employee", b =>
+            modelBuilder.Entity("GendieselHRIS.Api.Models.Employee", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -196,6 +196,40 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Employees");
+                });
+
+            modelBuilder.Entity("GendieselHRIS.Api.Models.ManpowerForm", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("DateCreated")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DateUpdated")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("JobTitle")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ManpowerForms");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
@@ -329,9 +363,9 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("GendieselHRIS.Api.Domain.Employee", b =>
+            modelBuilder.Entity("GendieselHRIS.Api.Models.Employee", b =>
                 {
-                    b.HasOne("GendieselHRIS.Api.Domain.Department", "Department")
+                    b.HasOne("GendieselHRIS.Api.Models.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -351,7 +385,7 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
-                    b.HasOne("GendieselHRIS.Api.Domain.ApplicationUser", null)
+                    b.HasOne("GendieselHRIS.Api.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -360,7 +394,7 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
                 {
-                    b.HasOne("GendieselHRIS.Api.Domain.ApplicationUser", null)
+                    b.HasOne("GendieselHRIS.Api.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -375,7 +409,7 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("GendieselHRIS.Api.Domain.ApplicationUser", null)
+                    b.HasOne("GendieselHRIS.Api.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -384,7 +418,7 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
                 {
-                    b.HasOne("GendieselHRIS.Api.Domain.ApplicationUser", null)
+                    b.HasOne("GendieselHRIS.Api.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)

@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using GendieselHRIS.Api.Common;
-using GendieselHRIS.Api.Domain;
+using GendieselHRIS.Api.Models;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;

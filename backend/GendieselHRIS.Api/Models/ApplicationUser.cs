@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 
-namespace GendieselHRIS.Api.Domain;
+namespace GendieselHRIS.Api.Models;
 
 /// <summary>Has to derive from IdentityUser, so it takes the audit fields from IAuditable.</summary>
 public class ApplicationUser : IdentityUser<Guid>, IAuditable

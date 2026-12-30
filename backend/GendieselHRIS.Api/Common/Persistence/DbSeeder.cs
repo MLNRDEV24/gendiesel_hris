@@ -1,5 +1,5 @@
 using GendieselHRIS.Api.Common.Auth;
-using GendieselHRIS.Api.Domain;
+using GendieselHRIS.Api.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 

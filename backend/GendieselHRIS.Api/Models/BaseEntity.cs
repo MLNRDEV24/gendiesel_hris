@@ -1,4 +1,4 @@
-namespace GendieselHRIS.Api.Domain;
+namespace GendieselHRIS.Api.Models;
 
 /// <summary>Audit fields. The dates are filled in by AppDbContext on save.</summary>
 public interface IAuditable

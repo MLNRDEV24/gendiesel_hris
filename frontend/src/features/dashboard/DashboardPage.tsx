@@ -1,6 +1,7 @@
 import type { CurrentUser } from '../auth/api'
 import { DepartmentsSection } from '../departments/DepartmentsSection'
 import { EmployeesSection } from '../employees/EmployeesSection'
+import { ManpowerFormsSection } from '../manpowerForms/ManpowerFormsSection'
 import { useNotifications } from '../notifications/useNotifications'
 
 export function DashboardPage({ user, onSignOut }: { user: CurrentUser; onSignOut: () => void }) {
@@ -32,6 +33,7 @@ export function DashboardPage({ user, onSignOut }: { user: CurrentUser; onSignOu
 
       {canManage && <EmployeesSection />}
       <DepartmentsSection canManage={canManage} />
+      {canManage && <ManpowerFormsSection />}
     </main>
   )
 }

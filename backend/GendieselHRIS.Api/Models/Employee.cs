@@ -1,4 +1,4 @@
-namespace GendieselHRIS.Api.Domain;
+namespace GendieselHRIS.Api.Models;
 
 /// <summary>An HR record. Separate from ApplicationUser: not every employee needs a login.</summary>
 public class Employee : BaseEntity

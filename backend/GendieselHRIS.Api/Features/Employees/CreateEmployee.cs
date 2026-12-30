@@ -1,7 +1,7 @@
 using GendieselHRIS.Api.Common;
 using GendieselHRIS.Api.Common.Auth;
 using GendieselHRIS.Api.Common.Persistence;
-using GendieselHRIS.Api.Domain;
+using GendieselHRIS.Api.Models;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 

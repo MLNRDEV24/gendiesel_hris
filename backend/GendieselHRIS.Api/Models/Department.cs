@@ -1,4 +1,4 @@
-namespace GendieselHRIS.Api.Domain;
+namespace GendieselHRIS.Api.Models;
 
 public class Department : BaseEntity
 {
