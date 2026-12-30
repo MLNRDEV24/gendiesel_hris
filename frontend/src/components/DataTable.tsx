@@ -26,7 +26,7 @@ export function DataTable<T>({ columns, rows, rowKey, emptyText }: Props<T>) {
           <tr>
             {columns.map((column) => (
               <th key={column.header} scope="col"
-                className="px-4 py-3 text-start text-xs font-medium uppercase text-muted-foreground-1">
+                className="px-3 py-3 text-start text-xs font-medium uppercase text-muted-foreground-1">
                 {column.header}
               </th>
             ))}
@@ -37,7 +37,7 @@ export function DataTable<T>({ columns, rows, rowKey, emptyText }: Props<T>) {
             <tr key={rowKey(row)}>
               {columns.map((column) => (
                 <td key={column.header}
-                  className={`px-4 py-3 text-sm text-foreground ${column.wrap ? 'min-w-48' : 'whitespace-nowrap'}`}>
+                  className={`px-3 py-3 text-sm text-foreground ${column.wrap ? 'min-w-48' : 'whitespace-nowrap'}`}>
                   {column.cell(row)}
                 </td>
               ))}

@@ -7,3 +7,19 @@
 
 /* Preline's dark theme is switched by a .dark class (set in main.tsx). */
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Chart colours, checked for contrast on the light and dark card surfaces. */
+:root {
+  --chart-series: #257de0;
+  --chart-good: #0aac23;
+  --chart-warning: #fbb315;
+  --chart-critical: #dc3c3d;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+}
+
+.dark {
+  --chart-series: #338ced;
+  --chart-grid: #404040;
+  --chart-axis: #525252;
+}

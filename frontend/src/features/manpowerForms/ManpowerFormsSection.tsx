@@ -1,13 +1,13 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { Card } from '../../components/Card'
 import { DataTable, type Column } from '../../components/DataTable'
 import { Alert, Badge, Spinner, type Tone } from '../../components/Feedback'
-import { Checkbox, SelectField, TextAreaField, TextField } from '../../components/Fields'
-import { FormActions } from '../../components/FormActions'
+import { ListActions } from '../../components/ListActions'
 import { Pagination } from '../../components/Pagination'
 import { RowActions } from '../../components/RowActions'
 import { errorMessage } from '../../helpers/errorMessage'
-import { manpowerFormHooks, STATUSES, type ManpowerForm, type ManpowerFormStatus } from './api'
+import { manpowerFormHooks, type ManpowerForm, type ManpowerFormStatus } from './api'
 
 const PAGE_SIZE = 10
 
@@ -20,10 +20,9 @@ const statusTones: Record<ManpowerFormStatus, Tone> = {
 export function ManpowerFormsSection() {
   const [page, setPage] = useState(1)
   const [showInactive, setShowInactive] = useState(false)
-  const [editing, setEditing] = useState<ManpowerForm | null>(null)
+  const navigate = useNavigate()
 
   const list = manpowerFormHooks.usePage({ page, pageSize: PAGE_SIZE, includeInactive: showInactive })
-  const create = manpowerFormHooks.useCreate()
   const update = manpowerFormHooks.useUpdate()
   const remove = manpowerFormHooks.useRemove()
 
@@ -32,37 +31,8 @@ export function ManpowerFormsSection() {
   if (list.data && !list.isPlaceholderData && page > totalPages) setPage(totalPages)
 
   const resetErrors = () => {
-    create.reset()
     update.reset()
     remove.reset()
-  }
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    resetErrors()
-    const element = event.currentTarget
-    const form = new FormData(element)
-    const input = {
-      jobTitle: String(form.get('jobTitle')),
-      description: String(form.get('description')).trim() || null,
-      // The status select only appears when editing; new forms start as Pending.
-      status: (form.get('status') ?? 'Pending') as ManpowerFormStatus,
-      isActive: editing?.isActive ?? true,
-    }
-    const done = {
-      onSuccess: () => {
-        setEditing(null)
-        element.reset()
-      },
-    }
-
-    if (editing) update.mutate({ id: editing.id, input }, done)
-    else create.mutate(input, done)
-  }
-
-  const cancel = () => {
-    setEditing(null)
-    resetErrors()
   }
 
   const columns: Column<ManpowerForm>[] = [
@@ -79,7 +49,7 @@ export function ManpowerFormsSection() {
       cell: (f) => (
         <RowActions
           isActive={f.isActive}
-          onEdit={() => { resetErrors(); setEditing(f) }}
+          onEdit={() => void navigate(`/manpower-forms/${f.id}/edit`)}
           onDeactivate={() => { resetErrors(); remove.mutate(f.id) }}
           onRestore={() => { resetErrors(); update.mutate({ id: f.id, input: { ...f, isActive: true } }) }}
         />
@@ -87,36 +57,19 @@ export function ManpowerFormsSection() {
     },
   ]
 
-  const error = create.error ?? update.error ?? remove.error ?? list.error
+  const error = update.error ?? remove.error ?? list.error
 
   return (
     <Card
       title="Manpower forms"
       actions={
-        <Checkbox label="Show inactive" checked={showInactive}
-          onChange={(event) => { setShowInactive(event.target.checked); setPage(1) }} />
+        <ListActions
+          showInactive={showInactive}
+          onShowInactive={(value) => { setShowInactive(value); setPage(1) }}
+          add={{ label: 'Add form', to: '/manpower-forms/new' }}
+        />
       }
     >
-      {/* The key resets the inputs when switching between adding and editing. */}
-      <form key={editing?.id ?? 'new'} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4"
-        onSubmit={submit}>
-        <TextField label="Job title" name="jobTitle" maxLength={150} required defaultValue={editing?.jobTitle} />
-        <div className="lg:col-span-2">
-          <TextAreaField label="Description" name="description" maxLength={2000}
-            defaultValue={editing?.description ?? ''} />
-        </div>
-        {editing && (
-          <SelectField label="Status" name="status" defaultValue={editing.status}>
-            {STATUSES.map((status) => <option key={status}>{status}</option>)}
-          </SelectField>
-        )}
-        <FormActions
-          submitLabel={editing ? 'Save' : 'Add form'}
-          busy={create.isPending || update.isPending}
-          onCancel={editing ? cancel : undefined}
-        />
-      </form>
-
       {error && <Alert>{errorMessage(error)}</Alert>}
 
       {list.isPending ? (

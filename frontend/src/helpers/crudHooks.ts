@@ -50,3 +50,7 @@ export function createCrudHooks<TEntity, TCreate, TUpdate = TCreate>(
     },
   }
 }
+
+export type CrudHooks<TEntity, TCreate, TUpdate = TCreate> = ReturnType<
+  typeof createCrudHooks<TEntity, TCreate, TUpdate>
+>

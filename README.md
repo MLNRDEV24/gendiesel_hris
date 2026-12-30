@@ -1,7 +1,7 @@
 # Gendiesel HRIS
 
 - **Backend:** ASP.NET Core Web API (.NET 10), Entity Framework Core + SQL Server, ASP.NET Core Identity, JWT, MediatR, SignalR
-- **Frontend:** React + TypeScript (Vite), Preline UI on Tailwind CSS, axios, TanStack Query, SignalR client
+- **Frontend:** React + TypeScript (Vite), Preline UI on Tailwind CSS, React Router, Recharts, Lucide icons, axios, TanStack Query, SignalR client
 
 ## Structure (vertical slices)
 
@@ -9,6 +9,7 @@ Code is grouped by feature, not by technical layer.
 
 ```text
 backend/GendieselHRIS.Api/
+  Features/Dashboard/       Summary counts for the charts
   Features/Auth/            Login, RegisterUser, GetCurrentUser
   Features/Departments/     Department create, read, update, deactivate
   Features/Employees/       Employee create, read, update, deactivate
@@ -17,13 +18,16 @@ backend/GendieselHRIS.Api/
   Models/                   Entities
   Common/                   IEndpoint, JWT, pagination, EF Core DbContext and migrations
 frontend/src/
-  features/                 auth, dashboard, notifications
-  components/               shared Preline-styled UI (buttons, fields, table, pagination)
+  features/                 one folder per page or concern (layout, dashboard, employees, ...)
+  components/               shared Preline-styled UI (form builder, create view, table, pagination)
   helpers/                  axios client, generic CRUD calls and hooks
 ```
 
 To add a use case, create one file in its feature folder holding the request, the handler and an
 `IEndpoint`. It is mapped automatically, so `Program.cs` does not change.
+
+In the frontend, a CRUD's create and edit page is a short `CreateView`: list the inputs
+(each needs a `name` and a `value`) and map the values to the request body.
 
 ## First-time setup
 
@@ -68,6 +72,7 @@ In Development the API applies migrations and seeds the roles and admin account 
 | POST, PUT, DELETE | `/api/departments` | Admin, HR |
 | GET, POST, PUT, DELETE | `/api/employees` | Admin, HR |
 | GET, POST, PUT, DELETE | `/api/manpower-forms` | Admin, HR |
+| GET | `/api/dashboard` | Admin, HR |
 | WS | `/hubs/notifications` | Signed in |
 
 ## Pagination
