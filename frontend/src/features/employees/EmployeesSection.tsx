@@ -1,4 +1,10 @@
 import { useState } from 'react'
+import { Card } from '../../components/Card'
+import { DataTable, type Column } from '../../components/DataTable'
+import { Alert, Badge, Spinner } from '../../components/Feedback'
+import { Checkbox } from '../../components/Fields'
+import { Pagination } from '../../components/Pagination'
+import { RowActions } from '../../components/RowActions'
 import { errorMessage } from '../../helpers/errorMessage'
 import { employeeHooks, type Employee, type EmployeeInput } from './api'
 import { EmployeeForm } from './EmployeeForm'
@@ -38,12 +44,39 @@ export function EmployeesSection() {
     else create.mutate(input, done)
   }
 
+  const columns: Column<Employee>[] = [
+    { header: 'No.', cell: (e) => e.employeeNumber },
+    { header: 'Name', cell: (e) => `${e.lastName}, ${e.firstName}` },
+    { header: 'Department', cell: (e) => e.departmentName },
+    { header: 'Position', cell: (e) => e.position },
+    { header: 'Hired', cell: (e) => e.hireDate },
+    {
+      header: 'Status',
+      cell: (e) => <Badge tone={e.isActive ? 'success' : 'neutral'}>{e.isActive ? 'Active' : 'Inactive'}</Badge>,
+    },
+    {
+      header: 'Actions',
+      cell: (e) => (
+        <RowActions
+          isActive={e.isActive}
+          onEdit={() => { resetErrors(); setEditing(e) }}
+          onDeactivate={() => { resetErrors(); remove.mutate(e.id) }}
+          onRestore={() => { resetErrors(); update.mutate({ id: e.id, input: { ...e, isActive: true } }) }}
+        />
+      ),
+    },
+  ]
+
   const error = create.error ?? update.error ?? remove.error ?? list.error
 
   return (
-    <section className="card">
-      <h2>Employees</h2>
-
+    <Card
+      title="Employees"
+      actions={
+        <Checkbox label="Show inactive" checked={showInactive}
+          onChange={(event) => { setShowInactive(event.target.checked); setPage(1) }} />
+      }
+    >
       {/* The key resets the inputs when switching between adding and editing. */}
       <EmployeeForm
         key={editing?.id ?? 'new'}
@@ -53,70 +86,17 @@ export function EmployeesSection() {
         onCancel={() => { setEditing(null); resetErrors() }}
       />
 
-      {error && <p className="error" role="alert">{errorMessage(error)}</p>}
-
-      <label className="row">
-        <input type="checkbox" checked={showInactive}
-          onChange={(event) => { setShowInactive(event.target.checked); setPage(1) }} />
-        Show inactive
-      </label>
+      {error && <Alert>{errorMessage(error)}</Alert>}
 
       {list.isPending ? (
-        <p>Loading…</p>
-      ) : list.data?.items.length === 0 ? (
-        <p>No employees yet.</p>
+        <Spinner label="Loading…" />
       ) : (
-        <div className="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>No.</th>
-                <th>Name</th>
-                <th>Department</th>
-                <th>Position</th>
-                <th>Hired</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data?.items.map((employee) => (
-                <tr key={employee.id}>
-                  <td>{employee.employeeNumber}</td>
-                  <td>{employee.lastName}, {employee.firstName}</td>
-                  <td>{employee.departmentName}</td>
-                  <td>{employee.position}</td>
-                  <td>{employee.hireDate}</td>
-                  <td>{employee.isActive ? 'Active' : 'Inactive'}</td>
-                  <td className="row">
-                    <button type="button" onClick={() => { resetErrors(); setEditing(employee) }}>Edit</button>
-                    {employee.isActive ? (
-                      <button type="button"
-                        onClick={() => { resetErrors(); remove.mutate(employee.id) }}>
-                        Deactivate
-                      </button>
-                    ) : (
-                      <button type="button"
-                        onClick={() => {
-                          resetErrors()
-                          update.mutate({ id: employee.id, input: { ...employee, isActive: true } })
-                        }}>
-                        Restore
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable columns={columns} rows={list.data?.items ?? []} rowKey={(e) => e.id}
+          emptyText="No employees yet." />
       )}
 
-      <nav className="row" aria-label="Employees pages">
-        <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-        <span>Page {page} of {totalPages} ({list.data?.totalCount ?? 0} total)</span>
-        <button type="button" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-      </nav>
-    </section>
+      <Pagination label="Employees pages" page={page} totalPages={totalPages}
+        totalCount={list.data?.totalCount ?? 0} onChange={setPage} />
+    </Card>
   )
 }

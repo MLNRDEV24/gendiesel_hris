@@ -1,8 +1,21 @@
 import { useState, type FormEvent } from 'react'
+import { Card } from '../../components/Card'
+import { DataTable, type Column } from '../../components/DataTable'
+import { Alert, Badge, Spinner, type Tone } from '../../components/Feedback'
+import { Checkbox, SelectField, TextAreaField, TextField } from '../../components/Fields'
+import { FormActions } from '../../components/FormActions'
+import { Pagination } from '../../components/Pagination'
+import { RowActions } from '../../components/RowActions'
 import { errorMessage } from '../../helpers/errorMessage'
 import { manpowerFormHooks, STATUSES, type ManpowerForm, type ManpowerFormStatus } from './api'
 
 const PAGE_SIZE = 10
+
+const statusTones: Record<ManpowerFormStatus, Tone> = {
+  Pending: 'warning',
+  Approved: 'success',
+  Rejected: 'danger',
+}
 
 export function ManpowerFormsSection() {
   const [page, setPage] = useState(1)
@@ -47,102 +60,74 @@ export function ManpowerFormsSection() {
     else create.mutate(input, done)
   }
 
+  const cancel = () => {
+    setEditing(null)
+    resetErrors()
+  }
+
+  const columns: Column<ManpowerForm>[] = [
+    { header: 'Job title', cell: (f) => f.jobTitle },
+    { header: 'Description', cell: (f) => f.description, wrap: true },
+    { header: 'Status', cell: (f) => <Badge tone={statusTones[f.status]}>{f.status}</Badge> },
+    { header: 'Created', cell: (f) => new Date(f.dateCreated).toLocaleDateString() },
+    {
+      header: 'Active',
+      cell: (f) => <Badge tone={f.isActive ? 'success' : 'neutral'}>{f.isActive ? 'Yes' : 'No'}</Badge>,
+    },
+    {
+      header: 'Actions',
+      cell: (f) => (
+        <RowActions
+          isActive={f.isActive}
+          onEdit={() => { resetErrors(); setEditing(f) }}
+          onDeactivate={() => { resetErrors(); remove.mutate(f.id) }}
+          onRestore={() => { resetErrors(); update.mutate({ id: f.id, input: { ...f, isActive: true } }) }}
+        />
+      ),
+    },
+  ]
+
   const error = create.error ?? update.error ?? remove.error ?? list.error
 
   return (
-    <section className="card">
-      <h2>Manpower forms</h2>
-
+    <Card
+      title="Manpower forms"
+      actions={
+        <Checkbox label="Show inactive" checked={showInactive}
+          onChange={(event) => { setShowInactive(event.target.checked); setPage(1) }} />
+      }
+    >
       {/* The key resets the inputs when switching between adding and editing. */}
-      <form key={editing?.id ?? 'new'} className="fields" onSubmit={submit}>
-        <label>
-          Job title
-          <input name="jobTitle" maxLength={150} required defaultValue={editing?.jobTitle} />
-        </label>
-        <label>
-          Description
-          <textarea name="description" maxLength={2000} rows={2}
+      <form key={editing?.id ?? 'new'} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        onSubmit={submit}>
+        <TextField label="Job title" name="jobTitle" maxLength={150} required defaultValue={editing?.jobTitle} />
+        <div className="lg:col-span-2">
+          <TextAreaField label="Description" name="description" maxLength={2000}
             defaultValue={editing?.description ?? ''} />
-        </label>
-        {editing && (
-          <label>
-            Status
-            <select name="status" defaultValue={editing.status}>
-              {STATUSES.map((status) => <option key={status}>{status}</option>)}
-            </select>
-          </label>
-        )}
-        <div className="row">
-          <button type="submit" disabled={create.isPending || update.isPending}>
-            {editing ? 'Save' : 'Add form'}
-          </button>
-          {editing && (
-            <button type="button" onClick={() => { setEditing(null); resetErrors() }}>Cancel</button>
-          )}
         </div>
+        {editing && (
+          <SelectField label="Status" name="status" defaultValue={editing.status}>
+            {STATUSES.map((status) => <option key={status}>{status}</option>)}
+          </SelectField>
+        )}
+        <FormActions
+          submitLabel={editing ? 'Save' : 'Add form'}
+          busy={create.isPending || update.isPending}
+          onCancel={editing ? cancel : undefined}
+        />
       </form>
 
-      {error && <p className="error" role="alert">{errorMessage(error)}</p>}
-
-      <label className="row">
-        <input type="checkbox" checked={showInactive}
-          onChange={(event) => { setShowInactive(event.target.checked); setPage(1) }} />
-        Show inactive
-      </label>
+      {error && <Alert>{errorMessage(error)}</Alert>}
 
       {list.isPending ? (
-        <p>Loading…</p>
-      ) : list.data?.items.length === 0 ? (
-        <p>No manpower forms yet.</p>
+        <Spinner label="Loading…" />
       ) : (
-        <div className="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Job title</th>
-                <th>Description</th>
-                <th>Status</th>
-                <th>Created</th>
-                <th>Active</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data?.items.map((item) => (
-                <tr key={item.id}>
-                  <td>{item.jobTitle}</td>
-                  <td>{item.description}</td>
-                  <td>{item.status}</td>
-                  <td>{new Date(item.dateCreated).toLocaleDateString()}</td>
-                  <td>{item.isActive ? 'Yes' : 'No'}</td>
-                  <td className="row">
-                    <button type="button" onClick={() => { resetErrors(); setEditing(item) }}>Edit</button>
-                    {item.isActive ? (
-                      <button type="button" onClick={() => { resetErrors(); remove.mutate(item.id) }}>
-                        Deactivate
-                      </button>
-                    ) : (
-                      <button type="button"
-                        onClick={() => {
-                          resetErrors()
-                          update.mutate({ id: item.id, input: { ...item, isActive: true } })
-                        }}>
-                        Restore
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable columns={columns} rows={list.data?.items ?? []} rowKey={(f) => f.id}
+          emptyText="No manpower forms yet." />
       )}
 
-      <nav className="row" aria-label="Manpower form pages">
-        <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-        <span>Page {page} of {totalPages} ({list.data?.totalCount ?? 0} total)</span>
-        <button type="button" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-      </nav>
-    </section>
+      <Pagination label="Manpower form pages" page={page} totalPages={totalPages}
+        totalCount={list.data?.totalCount ?? 0} onChange={setPage} />
+    </Card>
   )
 }

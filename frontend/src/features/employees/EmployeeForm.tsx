@@ -1,4 +1,7 @@
 import type { FormEvent } from 'react'
+import { Spinner } from '../../components/Feedback'
+import { SelectField, TextField } from '../../components/Fields'
+import { FormActions } from '../../components/FormActions'
 import { departmentHooks } from '../departments/api'
 import type { Employee, EmployeeInput } from './api'
 
@@ -45,35 +48,24 @@ export function EmployeeForm({ editing, busy, onSubmit, onCancel }: Props) {
   }
 
   // Wait for the options, or the current department can't be preselected.
-  if (departments.isPending) return <p>Loading departments…</p>
+  if (departments.isPending) return <Spinner label="Loading departments…" />
 
   return (
-    <form className="fields" onSubmit={submit}>
+    <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={submit}>
       {textFields.map((field) => (
-        <label key={field.name}>
-          {field.label}
-          <input name={field.name} type={field.type} maxLength={field.maxLength} required
-            defaultValue={editing?.[field.name]} />
-        </label>
+        <TextField key={field.name} label={field.label} name={field.name} type={field.type}
+          maxLength={field.maxLength} required defaultValue={editing?.[field.name]} />
       ))}
-      <label>
-        Hire date
-        <input name="hireDate" type="date" required defaultValue={editing?.hireDate} />
-      </label>
-      <label>
-        Department
-        <select name="departmentId" required defaultValue={editing?.departmentId ?? ''}>
-          <option value="" disabled>Choose…</option>
-          {missing && <option value={editing.departmentId}>{editing.departmentName} (inactive)</option>}
-          {options.map((department) => (
-            <option key={department.id} value={department.id}>{department.name}</option>
-          ))}
-        </select>
-      </label>
-      <div className="row">
-        <button type="submit" disabled={busy}>{editing ? 'Save' : 'Add employee'}</button>
-        {editing && <button type="button" onClick={onCancel}>Cancel</button>}
-      </div>
+      <TextField label="Hire date" name="hireDate" type="date" required defaultValue={editing?.hireDate} />
+      <SelectField label="Department" name="departmentId" required defaultValue={editing?.departmentId ?? ''}>
+        <option value="" disabled>Choose…</option>
+        {missing && <option value={editing.departmentId}>{editing.departmentName} (inactive)</option>}
+        {options.map((department) => (
+          <option key={department.id} value={department.id}>{department.name}</option>
+        ))}
+      </SelectField>
+      <FormActions submitLabel={editing ? 'Save' : 'Add employee'} busy={busy}
+        onCancel={editing ? onCancel : undefined} />
     </form>
   )
 }

@@ -1,5 +1,8 @@
 import { isAxiosError } from 'axios'
 import type { FormEvent } from 'react'
+import { Button } from '../../components/Button'
+import { Alert } from '../../components/Feedback'
+import { TextField } from '../../components/Fields'
 import type { useAuth } from './useAuth'
 
 export function LoginPage({ signIn }: { signIn: ReturnType<typeof useAuth>['signIn'] }) {
@@ -15,24 +18,21 @@ export function LoginPage({ signIn }: { signIn: ReturnType<typeof useAuth>['sign
   const rejected = isAxiosError(signIn.error) && signIn.error.response?.status === 401
 
   return (
-    <form className="card" onSubmit={submit}>
-      <h1>Gendiesel HRIS</h1>
-      <label>
-        Email
-        <input name="email" type="email" autoComplete="username" required />
-      </label>
-      <label>
-        Password
-        <input name="password" type="password" autoComplete="current-password" required />
-      </label>
-      {signIn.isError && (
-        <p className="error" role="alert">
-          {rejected ? 'Wrong email or password.' : 'Could not reach the server.'}
-        </p>
-      )}
-      <button type="submit" disabled={signIn.isPending}>
-        {signIn.isPending ? 'Signing in…' : 'Sign in'}
-      </button>
-    </form>
+    <main className="flex min-h-screen items-center justify-center px-4">
+      <div className="w-full max-w-md rounded-xl border border-card-line bg-card p-4 shadow-2xs sm:p-7">
+        <div className="mb-6 text-center">
+          <h1 className="text-2xl font-bold text-foreground">Gendiesel HRIS</h1>
+          <p className="mt-2 text-sm text-muted-foreground-1">Sign in to your account</p>
+        </div>
+        <form className="flex flex-col gap-4" onSubmit={submit}>
+          <TextField label="Email" name="email" type="email" autoComplete="username" required />
+          <TextField label="Password" name="password" type="password" autoComplete="current-password" required />
+          {signIn.isError && <Alert>{rejected ? 'Wrong email or password.' : 'Could not reach the server.'}</Alert>}
+          <Button type="submit" disabled={signIn.isPending}>
+            {signIn.isPending ? 'Signing in…' : 'Sign in'}
+          </Button>
+        </form>
+      </div>
+    </main>
   )
 }

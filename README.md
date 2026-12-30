@@ -1,7 +1,7 @@
 # Gendiesel HRIS
 
 - **Backend:** ASP.NET Core Web API (.NET 10), Entity Framework Core + SQL Server, ASP.NET Core Identity, JWT, MediatR, SignalR
-- **Frontend:** React + TypeScript (Vite), axios, TanStack Query, SignalR client
+- **Frontend:** React + TypeScript (Vite), Preline UI on Tailwind CSS, axios, TanStack Query, SignalR client
 
 ## Structure (vertical slices)
 
@@ -18,6 +18,7 @@ backend/GendieselHRIS.Api/
   Common/                   IEndpoint, JWT, pagination, EF Core DbContext and migrations
 frontend/src/
   features/                 auth, dashboard, notifications
+  components/               shared Preline-styled UI (buttons, fields, table, pagination)
   helpers/                  axios client, generic CRUD calls and hooks
 ```
 

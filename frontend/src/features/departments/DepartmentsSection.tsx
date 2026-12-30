@@ -1,4 +1,11 @@
 import { useState, type FormEvent } from 'react'
+import { Card } from '../../components/Card'
+import { DataTable, type Column } from '../../components/DataTable'
+import { Alert, Badge, Spinner } from '../../components/Feedback'
+import { Checkbox, TextField } from '../../components/Fields'
+import { FormActions } from '../../components/FormActions'
+import { Pagination } from '../../components/Pagination'
+import { RowActions } from '../../components/RowActions'
 import { errorMessage } from '../../helpers/errorMessage'
 import { departmentHooks, type Department } from './api'
 
@@ -45,89 +52,72 @@ export function DepartmentsSection({ canManage }: { canManage: boolean }) {
     else create.mutate(input, done)
   }
 
+  const cancel = () => {
+    setEditing(null)
+    resetErrors()
+  }
+
+  const columns: Column<Department>[] = [
+    { header: 'Name', cell: (d) => d.name },
+    { header: 'Description', cell: (d) => d.description, wrap: true },
+    {
+      header: 'Status',
+      cell: (d) => <Badge tone={d.isActive ? 'success' : 'neutral'}>{d.isActive ? 'Active' : 'Inactive'}</Badge>,
+    },
+  ]
+  if (canManage) {
+    columns.push({
+      header: 'Actions',
+      cell: (d) => (
+        <RowActions
+          isActive={d.isActive}
+          onEdit={() => { resetErrors(); setEditing(d) }}
+          onDeactivate={() => { resetErrors(); remove.mutate(d.id) }}
+          onRestore={() => {
+            resetErrors()
+            update.mutate({ id: d.id, input: { name: d.name, description: d.description, isActive: true } })
+          }}
+        />
+      ),
+    })
+  }
+
   const error = create.error ?? update.error ?? remove.error ?? list.error
 
   return (
-    <section className="card">
-      <h2>Departments</h2>
-
+    <Card
+      title="Departments"
+      actions={
+        <Checkbox label="Show inactive" checked={showInactive}
+          onChange={(event) => { setShowInactive(event.target.checked); setPage(1) }} />
+      }
+    >
       {canManage && (
         // The key resets the inputs when switching between adding and editing.
-        <form key={editing?.id ?? 'new'} className="row" onSubmit={submit}>
-          <input name="name" placeholder="Name" aria-label="Name" maxLength={100} required
-            defaultValue={editing?.name} />
-          <input name="description" placeholder="Description" aria-label="Description" maxLength={500}
+        <form key={editing?.id ?? 'new'} className="grid items-end gap-3 sm:grid-cols-[1fr_2fr_auto]"
+          onSubmit={submit}>
+          <TextField label="Name" name="name" maxLength={100} required defaultValue={editing?.name} />
+          <TextField label="Description" name="description" maxLength={500}
             defaultValue={editing?.description ?? ''} />
-          <button type="submit" disabled={create.isPending || update.isPending}>
-            {editing ? 'Save' : 'Add'}
-          </button>
-          {editing && (
-            <button type="button" onClick={() => { setEditing(null); resetErrors() }}>Cancel</button>
-          )}
+          <FormActions
+            submitLabel={editing ? 'Save' : 'Add department'}
+            busy={create.isPending || update.isPending}
+            onCancel={editing ? cancel : undefined}
+          />
         </form>
       )}
 
-      {error && <p className="error" role="alert">{errorMessage(error)}</p>}
-
-      <label className="row">
-        <input type="checkbox" checked={showInactive}
-          onChange={(event) => { setShowInactive(event.target.checked); setPage(1) }} />
-        Show inactive
-      </label>
+      {error && <Alert>{errorMessage(error)}</Alert>}
 
       {list.isPending ? (
-        <p>Loading…</p>
-      ) : list.data?.items.length === 0 ? (
-        <p>No departments yet.</p>
+        <Spinner label="Loading…" />
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Description</th>
-              <th>Status</th>
-              {canManage && <th>Actions</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {list.data?.items.map((department) => (
-              <tr key={department.id}>
-                <td>{department.name}</td>
-                <td>{department.description}</td>
-                <td>{department.isActive ? 'Active' : 'Inactive'}</td>
-                {canManage && (
-                  <td className="row">
-                    <button type="button" onClick={() => setEditing(department)}>Edit</button>
-                    {department.isActive ? (
-                      <button type="button"
-                        onClick={() => { resetErrors(); remove.mutate(department.id) }}>
-                        Deactivate
-                      </button>
-                    ) : (
-                      <button type="button"
-                        onClick={() => {
-                          resetErrors()
-                          update.mutate({
-                            id: department.id,
-                            input: { name: department.name, description: department.description, isActive: true },
-                          })
-                        }}>
-                        Restore
-                      </button>
-                    )}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable columns={columns} rows={list.data?.items ?? []} rowKey={(d) => d.id}
+          emptyText="No departments yet." />
       )}
 
-      <nav className="row" aria-label="Departments pages">
-        <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-        <span>Page {page} of {totalPages} ({list.data?.totalCount ?? 0} total)</span>
-        <button type="button" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-      </nav>
-    </section>
+      <Pagination label="Departments pages" page={page} totalPages={totalPages}
+        totalCount={list.data?.totalCount ?? 0} onChange={setPage} />
+    </Card>
   )
 }

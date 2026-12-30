@@ -4,6 +4,12 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
 
+// Follow the operating system's light or dark setting.
+const darkScheme = window.matchMedia('(prefers-color-scheme: dark)')
+const applyTheme = () => document.documentElement.classList.toggle('dark', darkScheme.matches)
+applyTheme()
+darkScheme.addEventListener('change', applyTheme)
+
 const queryClient = new QueryClient()
 
 createRoot(document.getElementById('root')!).render(
