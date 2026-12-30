@@ -1,12 +1,10 @@
-using GendieselHRIS.Api.Hubs;
+using GendieselHRIS.Api.Features.Auth;
 using MediatR;
 using Microsoft.AspNetCore.SignalR;
 
-namespace GendieselHRIS.Api.Features.Auth;
+namespace GendieselHRIS.Api.Features.Notifications;
 
-public record UserRegistered(string UserId, string FullName, string Role) : INotification;
-
-public class UserRegisteredHandler(IHubContext<NotificationHub, INotificationClient> hub)
+public class NotifyUserRegisteredHandler(IHubContext<NotificationHub, INotificationClient> hub)
     : INotificationHandler<UserRegistered>
 {
     public Task Handle(UserRegistered notification, CancellationToken cancellationToken) =>

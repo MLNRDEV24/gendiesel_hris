@@ -1,6 +1,6 @@
-import { useAuth } from './hooks/useAuth'
-import { DashboardPage } from './pages/DashboardPage'
-import { LoginPage } from './pages/LoginPage'
+import { useAuth } from './features/auth/useAuth'
+import { DashboardPage } from './features/dashboard/DashboardPage'
+import { LoginPage } from './features/auth/LoginPage'
 
 export default function App() {
   const { token, me, signIn, signOut } = useAuth()

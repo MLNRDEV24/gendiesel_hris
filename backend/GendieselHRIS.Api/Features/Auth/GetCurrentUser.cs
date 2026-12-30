@@ -1,6 +1,10 @@
-using GendieselHRIS.Api.Models;
+using System.Security.Claims;
+using GendieselHRIS.Api.Common;
+using GendieselHRIS.Api.Domain;
 using MediatR;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace GendieselHRIS.Api.Features.Auth;
 
@@ -19,4 +23,19 @@ public class GetCurrentUserHandler(UserManager<ApplicationUser> users)
 
         return new(user.Id, user.Email!, user.FirstName, user.LastName, await users.GetRolesAsync(user));
     }
+}
+
+public class GetCurrentUserEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder app) =>
+        app.MapGet("/api/auth/me",
+            async Task<Results<Ok<CurrentUser>, UnauthorizedHttpResult>> (
+                ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
+            {
+                var userId = principal.FindFirstValue(JwtRegisteredClaimNames.Sub)!;
+                return await sender.Send(new GetCurrentUserQuery(userId), ct) is { } user
+                    ? TypedResults.Ok(user)
+                    : TypedResults.Unauthorized();
+            })
+            .RequireAuthorization();
 }

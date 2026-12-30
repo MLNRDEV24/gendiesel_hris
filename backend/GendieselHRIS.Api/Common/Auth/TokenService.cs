@@ -1,11 +1,11 @@
 using System.Security.Claims;
 using System.Text;
-using GendieselHRIS.Api.Models;
+using GendieselHRIS.Api.Domain;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
-namespace GendieselHRIS.Api.Auth;
+namespace GendieselHRIS.Api.Common.Auth;
 
 public record AccessToken(string Token, DateTime ExpiresAtUtc);
 

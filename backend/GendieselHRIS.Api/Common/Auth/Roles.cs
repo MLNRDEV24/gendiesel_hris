@@ -1,4 +1,4 @@
-namespace GendieselHRIS.Api.Auth;
+namespace GendieselHRIS.Api.Common.Auth;
 
 public static class Roles
 {

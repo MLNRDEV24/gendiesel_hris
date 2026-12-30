@@ -1,8 +1,9 @@
-using GendieselHRIS.Api.Auth;
+using GendieselHRIS.Api.Common;
+using GendieselHRIS.Api.Common.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
-namespace GendieselHRIS.Api.Hubs;
+namespace GendieselHRIS.Api.Features.Notifications;
 
 public interface INotificationClient
 {
@@ -12,7 +13,6 @@ public interface INotificationClient
 [Authorize]
 public class NotificationHub : Hub<INotificationClient>
 {
-    public const string Path = "/hubs/notifications";
     public const string HrGroup = "hr";
 
     public override async Task OnConnectedAsync()
@@ -22,4 +22,9 @@ public class NotificationHub : Hub<INotificationClient>
 
         await base.OnConnectedAsync();
     }
+}
+
+public class NotificationHubEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder app) => app.MapHub<NotificationHub>("/hubs/notifications");
 }

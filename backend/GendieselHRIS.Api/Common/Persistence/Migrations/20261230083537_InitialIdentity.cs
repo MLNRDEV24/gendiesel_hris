@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace GendieselHRIS.Api.Data.Migrations
+namespace GendieselHRIS.Api.Common.Persistence.Migrations
 {
     /// <inheritdoc />
     public partial class InitialIdentity : Migration

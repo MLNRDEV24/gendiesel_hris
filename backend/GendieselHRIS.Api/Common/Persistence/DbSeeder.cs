@@ -1,9 +1,9 @@
-using GendieselHRIS.Api.Auth;
-using GendieselHRIS.Api.Models;
+using GendieselHRIS.Api.Common.Auth;
+using GendieselHRIS.Api.Domain;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace GendieselHRIS.Api.Data;
+namespace GendieselHRIS.Api.Common.Persistence;
 
 /// <summary>Applies migrations and creates the roles and first admin account. Development only.</summary>
 public static class DbSeeder

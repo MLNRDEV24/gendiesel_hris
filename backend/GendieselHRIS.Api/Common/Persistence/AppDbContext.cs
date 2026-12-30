@@ -1,9 +1,9 @@
-using GendieselHRIS.Api.Models;
+using GendieselHRIS.Api.Domain;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
-namespace GendieselHRIS.Api.Data;
+namespace GendieselHRIS.Api.Common.Persistence;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<ApplicationUser, IdentityRole, string>(options)

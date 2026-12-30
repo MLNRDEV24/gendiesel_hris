@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace GendieselHRIS.Api.Auth;
+namespace GendieselHRIS.Api.Common.Auth;
 
 public class JwtOptions
 {

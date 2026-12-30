@@ -3,6 +3,24 @@
 - **Backend:** ASP.NET Core Web API (.NET 10), Entity Framework Core + SQL Server, ASP.NET Core Identity, JWT, MediatR, SignalR
 - **Frontend:** React + TypeScript (Vite), axios, TanStack Query, SignalR client
 
+## Structure (vertical slices)
+
+Code is grouped by feature, not by technical layer.
+
+```text
+backend/GendieselHRIS.Api/
+  Features/Auth/            Login, RegisterUser, GetCurrentUser
+  Features/Notifications/   SignalR hub and event handlers
+  Domain/                   Entities
+  Common/                   IEndpoint, JWT, EF Core DbContext and migrations
+frontend/src/
+  features/                 auth, dashboard, notifications
+  shared/                   axios client
+```
+
+To add a use case, create one file in its feature folder holding the request, the handler and an
+`IEndpoint`. It is mapped automatically, so `Program.cs` does not change.
+
 ## First-time setup
 
 Needs the .NET 10 SDK or newer, the .NET 10 runtime, Node.js 22.12+ and SQL Server.
@@ -47,5 +65,5 @@ In Development the API applies migrations and seeds the roles and admin account 
 ## Add a migration
 
 ```powershell
-dotnet ef migrations add <Name> --project backend/GendieselHRIS.Api --output-dir Data/Migrations
+dotnet ef migrations add <Name> --project backend/GendieselHRIS.Api --output-dir Common/Persistence/Migrations
 ```

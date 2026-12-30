@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios'
 import type { FormEvent } from 'react'
-import type { useAuth } from '../hooks/useAuth'
+import type { useAuth } from './useAuth'
 
 export function LoginPage({ signIn }: { signIn: ReturnType<typeof useAuth>['signIn'] }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {

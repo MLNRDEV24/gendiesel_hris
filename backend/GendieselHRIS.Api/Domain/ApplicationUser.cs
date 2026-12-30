@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 
-namespace GendieselHRIS.Api.Models;
+namespace GendieselHRIS.Api.Domain;
 
 public class ApplicationUser : IdentityUser
 {

@@ -1,5 +1,5 @@
-import type { CurrentUser } from '../api/auth'
-import { useNotifications } from '../hooks/useNotifications'
+import type { CurrentUser } from '../auth/api'
+import { useNotifications } from '../notifications/useNotifications'
 
 export function DashboardPage({ user, onSignOut }: { user: CurrentUser; onSignOut: () => void }) {
   const { connected, messages } = useNotifications()
