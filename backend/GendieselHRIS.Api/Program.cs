@@ -1,5 +1,6 @@
 using GendieselHRIS.Api.Common;
 using GendieselHRIS.Api.Common.Auth;
+using GendieselHRIS.Api.Common.Pagination;
 using GendieselHRIS.Api.Common.Persistence;
 using GendieselHRIS.Api.Domain;
 using Microsoft.AspNetCore.Identity;
@@ -11,6 +12,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<IPaginationService, PaginationService>();
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Program>());
 
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -23,7 +25,7 @@ builder.Services
         options.Password.RequiredLength = 8;
         options.Lockout.MaxFailedAccessAttempts = 5;
     })
-    .AddRoles<IdentityRole>()
+    .AddRoles<IdentityRole<Guid>>()
     .AddEntityFrameworkStores<AppDbContext>();
 
 builder.Services.AddJwtAuth();

@@ -8,16 +8,16 @@ using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace GendieselHRIS.Api.Features.Auth;
 
-public record GetCurrentUserQuery(string UserId) : IRequest<CurrentUser?>;
+public record GetCurrentUserQuery(Guid UserId) : IRequest<CurrentUser?>;
 
-public record CurrentUser(string Id, string Email, string FirstName, string LastName, IList<string> Roles);
+public record CurrentUser(Guid Id, string Email, string FirstName, string LastName, IList<string> Roles);
 
 public class GetCurrentUserHandler(UserManager<ApplicationUser> users)
     : IRequestHandler<GetCurrentUserQuery, CurrentUser?>
 {
     public async Task<CurrentUser?> Handle(GetCurrentUserQuery request, CancellationToken cancellationToken)
     {
-        var user = await users.FindByIdAsync(request.UserId);
+        var user = await users.FindByIdAsync(request.UserId.ToString());
         if (user is null || !user.IsActive)
             return null;
 
@@ -32,7 +32,7 @@ public class GetCurrentUserEndpoint : IEndpoint
             async Task<Results<Ok<CurrentUser>, UnauthorizedHttpResult>> (
                 ClaimsPrincipal principal, ISender sender, CancellationToken ct) =>
             {
-                var userId = principal.FindFirstValue(JwtRegisteredClaimNames.Sub)!;
+                var userId = Guid.Parse(principal.FindFirstValue(JwtRegisteredClaimNames.Sub)!);
                 return await sender.Send(new GetCurrentUserQuery(userId), ct) is { } user
                     ? TypedResults.Ok(user)
                     : TypedResults.Unauthorized();

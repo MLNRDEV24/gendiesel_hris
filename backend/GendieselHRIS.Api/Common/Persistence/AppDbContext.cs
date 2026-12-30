@@ -2,12 +2,15 @@ using GendieselHRIS.Api.Domain;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace GendieselHRIS.Api.Common.Persistence;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options)
-    : IdentityDbContext<ApplicationUser, IdentityRole, string>(options)
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
+    public DbSet<Department> Departments => Set<Department>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -17,5 +20,53 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             user.Property(u => u.FirstName).HasMaxLength(100).IsRequired();
             user.Property(u => u.LastName).HasMaxLength(100).IsRequired();
         });
+
+        builder.Entity<Department>(department =>
+        {
+            department.Property(d => d.Name).HasMaxLength(100).IsRequired();
+            department.Property(d => d.Description).HasMaxLength(500);
+            department.HasIndex(d => d.Name).IsUnique();
+        });
     }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        StampAuditFields();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        StampAuditFields();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void StampAuditFields()
+    {
+        var now = DateTime.UtcNow;
+        foreach (var entry in ChangeTracker.Entries<IAuditable>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                entry.Entity.DateCreated = now;
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                entry.Entity.DateUpdated = now;
+                entry.Property(e => e.DateCreated).IsModified = false;
+            }
+        }
+    }
+
+    // SQL Server datetime2 drops the kind; mark values as UTC so JSON includes the "Z".
+    private sealed class UtcDateTimeConverter() : ValueConverter<DateTime, DateTime>(
+        value => value,
+        value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
 }

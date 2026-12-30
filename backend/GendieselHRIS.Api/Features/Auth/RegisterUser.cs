@@ -15,10 +15,10 @@ public record RegisterUserCommand(
     [Required, MaxLength(100)] string LastName,
     [Required] string Role) : IRequest<RegisterUserResult>;
 
-public record RegisterUserResult(string? UserId, string[] Errors);
+public record RegisterUserResult(Guid? UserId, string[] Errors);
 
 /// <summary>Published after an account is created, for other slices to react to.</summary>
-public record UserRegistered(string UserId, string FullName, string Role) : INotification;
+public record UserRegistered(Guid UserId, string FullName, string Role) : INotification;
 
 public class RegisterUserHandler(UserManager<ApplicationUser> users, IPublisher publisher)
     : IRequestHandler<RegisterUserCommand, RegisterUserResult>
@@ -56,7 +56,7 @@ public class RegisterUserHandler(UserManager<ApplicationUser> users, IPublisher 
     }
 }
 
-public record RegisteredUser(string Id);
+public record RegisteredUser(Guid Id);
 
 public record RegisterUserErrors(string[] Errors);
 
@@ -70,7 +70,7 @@ public class RegisterUserEndpoint : IEndpoint
                 var result = await sender.Send(command, ct);
                 return result.UserId is null
                     ? TypedResults.BadRequest(new RegisterUserErrors(result.Errors))
-                    : TypedResults.Created((string?)null, new RegisteredUser(result.UserId));
+                    : TypedResults.Created((string?)null, new RegisteredUser(result.UserId.Value));
             })
             .RequireAuthorization(policy => policy.RequireRole(Roles.Admin));
 }

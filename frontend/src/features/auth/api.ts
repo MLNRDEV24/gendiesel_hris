@@ -1,4 +1,4 @@
-import { api } from '../../shared/apiClient'
+import { api } from '../../helpers/apiClient'
 
 export interface Credentials {
   email: string

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { getCurrentUser, login } from './api'
-import { tokenStore } from '../../shared/apiClient'
+import { tokenStore } from '../../helpers/apiClient'
 
 export function useAuth() {
   const queryClient = useQueryClient()

@@ -1,0 +1,35 @@
+import { api } from './apiClient'
+
+export interface PagedResult<T> {
+  items: T[]
+  page: number
+  pageSize: number
+  totalCount: number
+  totalPages: number
+}
+
+export interface PageParams {
+  page: number
+  pageSize: number
+  /** Extra query-string filters for the resource. */
+  [filter: string]: string | number | boolean | undefined
+}
+
+/** CRUD calls for any REST resource that follows the API's conventions. */
+export function createCrudApi<TEntity, TCreate, TUpdate = TCreate>(path: string) {
+  return {
+    getPage: async (params: PageParams) =>
+      (await api.get<PagedResult<TEntity>>(path, { params })).data,
+    getById: async (id: string) => (await api.get<TEntity>(`${path}/${id}`)).data,
+    create: async (input: TCreate) => (await api.post<TEntity>(path, input)).data,
+    update: async (id: string, input: TUpdate) =>
+      (await api.put<TEntity>(`${path}/${id}`, input)).data,
+    remove: async (id: string) => {
+      await api.delete(`${path}/${id}`)
+    },
+  }
+}
+
+export type CrudApi<TEntity, TCreate, TUpdate = TCreate> = ReturnType<
+  typeof createCrudApi<TEntity, TCreate, TUpdate>
+>

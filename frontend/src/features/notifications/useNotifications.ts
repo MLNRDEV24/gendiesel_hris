@@ -1,6 +1,6 @@
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { useEffect, useState } from 'react'
-import { tokenStore } from '../../shared/apiClient'
+import { tokenStore } from '../../helpers/apiClient'
 
 export function useNotifications() {
   const [connected, setConnected] = useState(false)
