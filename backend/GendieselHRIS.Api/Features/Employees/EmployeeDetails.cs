@@ -1,0 +1,76 @@
+using System.ComponentModel.DataAnnotations;
+using GendieselHRIS.Api.Common.Persistence;
+using GendieselHRIS.Api.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace GendieselHRIS.Api.Features.Employees;
+
+/// <summary>The fields a caller can set, shared by create and update.</summary>
+public record EmployeeDetails(
+    [Required, MaxLength(20)] string EmployeeNumber,
+    [Required, MaxLength(100)] string FirstName,
+    [Required, MaxLength(100)] string LastName,
+    [Required, EmailAddress, MaxLength(256)] string Email,
+    [Required, MaxLength(100)] string Position,
+    [Required] DateOnly? HireDate,
+    [Required] Guid? DepartmentId)
+{
+    public void ApplyTo(Employee employee)
+    {
+        employee.EmployeeNumber = EmployeeNumber.Trim();
+        employee.FirstName = FirstName.Trim();
+        employee.LastName = LastName.Trim();
+        employee.Email = Email.Trim();
+        employee.Position = Position.Trim();
+        employee.HireDate = HireDate!.Value;
+        employee.DepartmentId = DepartmentId!.Value;
+    }
+}
+
+public enum SaveError { None, NotFound, Duplicate, InvalidDepartment }
+
+public record SaveEmployeeResult(EmployeeResponse? Employee, SaveError Error = SaveError.None);
+
+public static class EmployeeRules
+{
+    /// <param name="existing">The employee being updated, or null when creating.</param>
+    public static async Task<SaveError> CheckAsync(
+        this AppDbContext db, EmployeeDetails details, Employee? existing, CancellationToken cancellationToken)
+    {
+        var number = details.EmployeeNumber.Trim();
+        var email = details.Email.Trim();
+        var id = existing?.Id ?? Guid.Empty;
+
+        if (await db.Employees.AnyAsync(
+                e => e.Id != id && (e.EmployeeNumber == number || e.Email == email), cancellationToken))
+            return SaveError.Duplicate;
+
+        // Someone already in a department that was later deactivated can still be edited.
+        if (existing?.DepartmentId != details.DepartmentId
+            && !await db.Departments.AnyAsync(d => d.Id == details.DepartmentId && d.IsActive, cancellationToken))
+            return SaveError.InvalidDepartment;
+
+        return SaveError.None;
+    }
+
+    public static Task<EmployeeResponse> GetResponseAsync(
+        this AppDbContext db, Guid id, CancellationToken cancellationToken) =>
+        db.Employees.AsNoTracking()
+            .Where(e => e.Id == id)
+            .Select(EmployeeResponse.Projection)
+            .SingleAsync(cancellationToken);
+}
+
+public static class EmployeeProblems
+{
+    public static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult From(SaveError error) => error switch
+    {
+        SaveError.Duplicate => TypedResults.Problem(
+            "Another employee already has that employee number or email.",
+            statusCode: StatusCodes.Status409Conflict),
+        SaveError.InvalidDepartment => TypedResults.Problem(
+            "Choose an existing, active department.",
+            statusCode: StatusCodes.Status400BadRequest),
+        _ => throw new InvalidOperationException($"No problem response for {error}.")
+    };
+}

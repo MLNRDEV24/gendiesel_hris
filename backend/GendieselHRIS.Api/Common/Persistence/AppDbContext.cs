@@ -10,6 +10,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<Department> Departments => Set<Department>();
+    public DbSet<Employee> Employees => Set<Employee>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -26,6 +27,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             department.Property(d => d.Name).HasMaxLength(100).IsRequired();
             department.Property(d => d.Description).HasMaxLength(500);
             department.HasIndex(d => d.Name).IsUnique();
+        });
+
+        builder.Entity<Employee>(employee =>
+        {
+            employee.Property(e => e.EmployeeNumber).HasMaxLength(20).IsRequired();
+            employee.Property(e => e.FirstName).HasMaxLength(100).IsRequired();
+            employee.Property(e => e.LastName).HasMaxLength(100).IsRequired();
+            employee.Property(e => e.Email).HasMaxLength(256).IsRequired();
+            employee.Property(e => e.Position).HasMaxLength(100).IsRequired();
+            employee.HasIndex(e => e.EmployeeNumber).IsUnique();
+            employee.HasIndex(e => e.Email).IsUnique();
+            employee.HasOne(e => e.Department)
+                .WithMany()
+                .HasForeignKey(e => e.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 

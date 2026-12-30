@@ -1,5 +1,6 @@
 import type { CurrentUser } from '../auth/api'
 import { DepartmentsSection } from '../departments/DepartmentsSection'
+import { EmployeesSection } from '../employees/EmployeesSection'
 import { useNotifications } from '../notifications/useNotifications'
 
 export function DashboardPage({ user, onSignOut }: { user: CurrentUser; onSignOut: () => void }) {
@@ -29,6 +30,7 @@ export function DashboardPage({ user, onSignOut }: { user: CurrentUser; onSignOu
         </button>
       </section>
 
+      {canManage && <EmployeesSection />}
       <DepartmentsSection canManage={canManage} />
     </main>
   )

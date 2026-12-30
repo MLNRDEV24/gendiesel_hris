@@ -18,4 +18,4 @@ export interface DepartmentInput {
 
 export const departmentsApi = createCrudApi<Department, DepartmentInput>('/departments')
 
-export const departmentHooks = createCrudHooks('departments', departmentsApi)
+export const departmentHooks = createCrudHooks('departments', departmentsApi, ['employees'])

@@ -5,10 +5,15 @@ import type { CrudApi, PageParams } from './crudApi'
 export function createCrudHooks<TEntity, TCreate, TUpdate = TCreate>(
   key: string,
   crud: CrudApi<TEntity, TCreate, TUpdate>,
+  /** Other resources that display this one's data. */
+  alsoRefresh: string[] = [],
 ) {
   function useRefresh() {
     const queryClient = useQueryClient()
-    return () => queryClient.invalidateQueries({ queryKey: [key] })
+    return () =>
+      Promise.all(
+        [key, ...alsoRefresh].map((name) => queryClient.invalidateQueries({ queryKey: [name] })),
+      )
   }
 
   return {

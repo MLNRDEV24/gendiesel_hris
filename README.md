@@ -11,6 +11,7 @@ Code is grouped by feature, not by technical layer.
 backend/GendieselHRIS.Api/
   Features/Auth/            Login, RegisterUser, GetCurrentUser
   Features/Departments/     Department create, read, update, deactivate
+  Features/Employees/       Employee create, read, update, deactivate
   Features/Notifications/   SignalR hub and event handlers
   Domain/                   Entities
   Common/                   IEndpoint, JWT, pagination, EF Core DbContext and migrations
@@ -63,6 +64,7 @@ In Development the API applies migrations and seeds the roles and admin account 
 | POST | `/api/auth/register` | Admin |
 | GET | `/api/departments`, `/api/departments/{id}` | Signed in |
 | POST, PUT, DELETE | `/api/departments` | Admin, HR |
+| GET, POST, PUT, DELETE | `/api/employees` | Admin, HR |
 | WS | `/hubs/notifications` | Signed in |
 
 ## Pagination
@@ -73,7 +75,7 @@ List endpoints take `page` (default 1) and `pageSize` (default 10, maximum 100) 
 ## Data conventions
 
 All keys are GUIDs. Entities derive from `BaseEntity` (`Id`, `DateCreated`, `DateUpdated`, `IsActive`);
-the dates are set on save. Deleting a department marks it inactive instead of removing the row.
+the dates are set on save. Deleting a department or employee marks it inactive instead of removing the row.
 
 ## Add a migration
 
