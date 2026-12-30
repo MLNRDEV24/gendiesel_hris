@@ -1,0 +1,14 @@
+@host = http://localhost:5079
+
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@gendiesel.local",
+  "password": "<your Seed:AdminPassword>"
+}
+
+###
+
+GET {{host}}/api/auth/me
+Authorization: Bearer <token>
