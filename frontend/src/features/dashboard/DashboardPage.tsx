@@ -2,7 +2,6 @@ import { Building2, CircleCheck, CircleX, ClipboardList, Clock, Users, type Luci
 import { Link } from 'react-router'
 import { Card } from '../../components/Card'
 import { Alert, Spinner } from '../../components/Feedback'
-import { IconTile, type IconColor } from '../../components/IconTile'
 import { errorMessage } from '../../helpers/errorMessage'
 import { useDashboardSummary, type CountByLabel } from './api'
 import { ChartCard } from './ChartCard'
@@ -32,14 +31,13 @@ interface StatTileProps {
   value: number
   to: string
   icon: LucideIcon
-  color: IconColor
 }
 
-function StatTile({ label, value, to, icon, color }: StatTileProps) {
+function StatTile({ label, value, to, icon: Icon }: StatTileProps) {
   return (
     <Link to={to}
       className="flex items-center gap-4 rounded-xl border border-card-line bg-card p-4 shadow-2xs hover:bg-layer-hover focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus md:p-5">
-      <IconTile icon={icon} color={color} size="lg" />
+      <Icon className="size-8 shrink-0 text-muted-foreground-1" aria-hidden />
       <span>
         <span className="block text-sm text-muted-foreground-1">{label}</span>
         <span className="mt-1 block text-3xl font-semibold text-foreground">{value.toLocaleString()}</span>
@@ -59,10 +57,10 @@ function Summary() {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatTile label="Active employees" value={data.activeEmployees} to="/employees" icon={Users} color="blue" />
-        <StatTile label="Departments" value={data.activeDepartments} to="/departments" icon={Building2} color="violet" />
+        <StatTile label="Active employees" value={data.activeEmployees} to="/employees" icon={Users} />
+        <StatTile label="Departments" value={data.activeDepartments} to="/departments" icon={Building2} />
         <StatTile label="Pending manpower forms" value={data.pendingManpowerForms} to="/manpower-forms"
-          icon={ClipboardList} color="amber" />
+          icon={ClipboardList} />
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">

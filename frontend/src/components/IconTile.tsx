@@ -10,24 +10,18 @@ const colors = {
   red: 'bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400',
 }
 
-const sizes = {
-  sm: { box: 'size-8 rounded-md', icon: 'size-4' },
-  lg: { box: 'size-12 rounded-lg', icon: 'size-6' },
-}
-
 export type IconColor = keyof typeof colors
 
 interface Props {
   icon: LucideIcon
   color: IconColor
-  size?: keyof typeof sizes
 }
 
 /** An icon on a coloured square. Decorative, so always pair it with a text label. */
-export function IconTile({ icon: Icon, color, size = 'sm' }: Props) {
+export function IconTile({ icon: Icon, color }: Props) {
   return (
-    <span className={`flex shrink-0 items-center justify-center ${sizes[size].box} ${colors[color]}`}>
-      <Icon className={sizes[size].icon} aria-hidden />
+    <span className={`flex size-8 shrink-0 items-center justify-center rounded-md ${colors[color]}`}>
+      <Icon className="size-4" aria-hidden />
     </span>
   )
 }

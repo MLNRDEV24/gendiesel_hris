@@ -1,6 +1,7 @@
 import { BriefcaseBusiness, Building2, ClipboardList, LayoutDashboard, LogOut, Menu, Users, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { NavLink } from 'react-router'
+import logoIcon from '../../assets/gendiesel-icon.png'
 import { Badge } from '../../components/Feedback'
 import { IconTile } from '../../components/IconTile'
 import type { CurrentUser } from '../auth/api'
@@ -38,7 +39,10 @@ export function AppLayout({ user, canManage, connected, onSignOut, children }: P
         }`}
       >
         <div className="flex items-center justify-between px-5 py-4">
-          <span className="text-lg font-semibold text-foreground">Gendiesel HRIS</span>
+          <span className="flex items-center gap-x-2 text-lg font-semibold text-foreground">
+            <img src={logoIcon} alt="" className="size-9 shrink-0 object-contain" />
+            Gendiesel HRIS
+          </span>
           <button type="button" aria-label="Close menu" className="text-muted-foreground-1 lg:hidden"
             onClick={() => setOpen(false)}>
             <X className="size-5" />
