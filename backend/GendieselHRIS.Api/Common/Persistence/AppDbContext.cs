@@ -10,6 +10,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<Department> Departments => Set<Department>();
+    public DbSet<Position> Positions => Set<Position>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<ManpowerForm> ManpowerForms => Set<ManpowerForm>();
 
@@ -30,6 +31,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             department.HasIndex(d => d.Name).IsUnique();
         });
 
+        builder.Entity<Position>(position =>
+        {
+            position.Property(p => p.Name).HasMaxLength(100).IsRequired();
+            position.Property(p => p.Description).HasMaxLength(500);
+            position.HasIndex(p => p.Name).IsUnique();
+        });
+
         builder.Entity<ManpowerForm>(form =>
         {
             form.Property(f => f.JobTitle).HasMaxLength(150).IsRequired();
@@ -44,12 +52,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             employee.Property(e => e.FirstName).HasMaxLength(100).IsRequired();
             employee.Property(e => e.LastName).HasMaxLength(100).IsRequired();
             employee.Property(e => e.Email).HasMaxLength(256).IsRequired();
-            employee.Property(e => e.Position).HasMaxLength(100).IsRequired();
             employee.HasIndex(e => e.EmployeeNumber).IsUnique();
             employee.HasIndex(e => e.Email).IsUnique();
             employee.HasOne(e => e.Department)
                 .WithMany()
                 .HasForeignKey(e => e.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+            employee.HasOne(e => e.Position)
+                .WithMany()
+                .HasForeignKey(e => e.PositionId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

@@ -11,9 +11,9 @@ public record EmployeeDetails(
     [Required, MaxLength(100)] string FirstName,
     [Required, MaxLength(100)] string LastName,
     [Required, EmailAddress, MaxLength(256)] string Email,
-    [Required, MaxLength(100)] string Position,
     [Required] DateOnly? HireDate,
-    [Required] Guid? DepartmentId)
+    [Required] Guid? DepartmentId,
+    [Required] Guid? PositionId)
 {
     public void ApplyTo(Employee employee)
     {
@@ -21,13 +21,13 @@ public record EmployeeDetails(
         employee.FirstName = FirstName.Trim();
         employee.LastName = LastName.Trim();
         employee.Email = Email.Trim();
-        employee.Position = Position.Trim();
         employee.HireDate = HireDate!.Value;
         employee.DepartmentId = DepartmentId!.Value;
+        employee.PositionId = PositionId!.Value;
     }
 }
 
-public enum SaveError { None, NotFound, Duplicate, InvalidDepartment }
+public enum SaveError { None, NotFound, Duplicate, InvalidDepartment, InvalidPosition }
 
 public record SaveEmployeeResult(EmployeeResponse? Employee, SaveError Error = SaveError.None);
 
@@ -45,10 +45,14 @@ public static class EmployeeRules
                 e => e.Id != id && (e.EmployeeNumber == number || e.Email == email), cancellationToken))
             return SaveError.Duplicate;
 
-        // Someone already in a department that was later deactivated can still be edited.
+        // Someone already in a department or position that was later deactivated can still be edited.
         if (existing?.DepartmentId != details.DepartmentId
             && !await db.Departments.AnyAsync(d => d.Id == details.DepartmentId && d.IsActive, cancellationToken))
             return SaveError.InvalidDepartment;
+
+        if (existing?.PositionId != details.PositionId
+            && !await db.Positions.AnyAsync(p => p.Id == details.PositionId && p.IsActive, cancellationToken))
+            return SaveError.InvalidPosition;
 
         return SaveError.None;
     }
@@ -70,6 +74,9 @@ public static class EmployeeProblems
             statusCode: StatusCodes.Status409Conflict),
         SaveError.InvalidDepartment => TypedResults.Problem(
             "Choose an existing, active department.",
+            statusCode: StatusCodes.Status400BadRequest),
+        SaveError.InvalidPosition => TypedResults.Problem(
+            "Choose an existing, active position.",
             statusCode: StatusCodes.Status400BadRequest),
         _ => throw new InvalidOperationException($"No problem response for {error}.")
     };

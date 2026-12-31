@@ -10,6 +10,7 @@ Code is grouped by feature, not by technical layer.
 ```text
 backend/GendieselHRIS.Api/
   Features/Dashboard/       Summary counts for the charts
+  Features/Positions/       Job positions that employees are assigned to
   Features/Auth/            Login, RegisterUser, GetCurrentUser
   Features/Departments/     Department create, read, update, deactivate
   Features/Employees/       Employee create, read, update, deactivate
@@ -73,6 +74,8 @@ In Development the API applies migrations and seeds the roles and admin account 
 | GET, POST, PUT, DELETE | `/api/employees` | Admin, HR |
 | GET, POST, PUT, DELETE | `/api/manpower-forms` | Admin, HR |
 | GET | `/api/dashboard` | Admin, HR |
+| GET | `/api/positions`, `/api/positions/{id}` | any signed-in user |
+| POST, PUT, DELETE | `/api/positions`, `/api/positions/{id}` | Admin, HR |
 | WS | `/hubs/notifications` | Signed in |
 
 ## Pagination

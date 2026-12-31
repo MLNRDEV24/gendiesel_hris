@@ -9,15 +9,16 @@ public record EmployeeResponse(
     string FirstName,
     string LastName,
     string Email,
-    string Position,
     DateOnly HireDate,
     Guid DepartmentId,
     string DepartmentName,
+    Guid PositionId,
+    string PositionName,
     bool IsActive,
     DateTime DateCreated,
     DateTime? DateUpdated)
 {
     public static readonly Expression<Func<Employee, EmployeeResponse>> Projection =
-        e => new(e.Id, e.EmployeeNumber, e.FirstName, e.LastName, e.Email, e.Position, e.HireDate,
-            e.DepartmentId, e.Department.Name, e.IsActive, e.DateCreated, e.DateUpdated);
+        e => new(e.Id, e.EmployeeNumber, e.FirstName, e.LastName, e.Email, e.HireDate,
+            e.DepartmentId, e.Department.Name, e.PositionId, e.Position.Name, e.IsActive, e.DateCreated, e.DateUpdated);
 }

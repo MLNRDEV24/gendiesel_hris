@@ -31,9 +31,9 @@ export function EmployeesSection() {
 
   const columns: Column<Employee>[] = [
     { header: 'No.', cell: (e) => e.employeeNumber },
-    { header: 'Name', cell: (e) => `${e.lastName}, ${e.firstName}` },
-    { header: 'Department', cell: (e) => e.departmentName },
-    { header: 'Position', cell: (e) => e.position },
+    { header: 'Name', cell: (e) => `${e.lastName}, ${e.firstName}`, wrap: true },
+    { header: 'Department', cell: (e) => e.departmentName, wrap: true },
+    { header: 'Position', cell: (e) => e.positionName, wrap: true },
     { header: 'Hired', cell: (e) => e.hireDate },
     {
       header: 'Status',

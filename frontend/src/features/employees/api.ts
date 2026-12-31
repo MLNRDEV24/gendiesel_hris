@@ -6,16 +6,17 @@ export interface EmployeeInput {
   firstName: string
   lastName: string
   email: string
-  position: string
   /** yyyy-MM-dd */
   hireDate: string
   departmentId: string
+  positionId: string
   isActive: boolean
 }
 
 export interface Employee extends EmployeeInput {
   id: string
   departmentName: string
+  positionName: string
   dateCreated: string
   dateUpdated: string | null
 }

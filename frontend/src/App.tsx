@@ -10,6 +10,8 @@ import { DepartmentsSection } from './features/departments/DepartmentsSection'
 import { EmployeeCreateView } from './features/employees/EmployeeCreateView'
 import { EmployeesSection } from './features/employees/EmployeesSection'
 import { AppLayout } from './features/layout/AppLayout'
+import { PositionCreateView } from './features/positions/PositionCreateView'
+import { PositionsSection } from './features/positions/PositionsSection'
 import { ManpowerFormCreateView } from './features/manpowerForms/ManpowerFormCreateView'
 import { ManpowerFormsSection } from './features/manpowerForms/ManpowerFormsSection'
 import { useNotifications } from './features/notifications/useNotifications'
@@ -30,10 +32,13 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
         <Routes>
           <Route index element={<DashboardPage canManage={canManage} messages={messages} />} />
           <Route path="departments" element={<DepartmentsSection canManage={canManage} />} />
+          <Route path="positions" element={<PositionsSection canManage={canManage} />} />
           {canManage && (
             <>
               <Route path="departments/new" element={<DepartmentCreateView />} />
               <Route path="departments/:id/edit" element={<DepartmentCreateView />} />
+              <Route path="positions/new" element={<PositionCreateView />} />
+              <Route path="positions/:id/edit" element={<PositionCreateView />} />
               <Route path="employees" element={<EmployeesSection />} />
               <Route path="employees/new" element={<EmployeeCreateView />} />
               <Route path="employees/:id/edit" element={<EmployeeCreateView />} />
