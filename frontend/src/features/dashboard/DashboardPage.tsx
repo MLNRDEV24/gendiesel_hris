@@ -26,15 +26,32 @@ function foldSmallest(rows: CountByLabel[]) {
   ]
 }
 
-function StatTile({ label, value, to, icon: Icon }: { label: string; value: number; to: string; icon: LucideIcon }) {
+/** Background and icon colour for each tile, in light and dark mode. */
+const tileColors = {
+  blue: 'bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400',
+  violet: 'bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400',
+  amber: 'bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400',
+}
+
+interface StatTileProps {
+  label: string
+  value: number
+  to: string
+  icon: LucideIcon
+  color: keyof typeof tileColors
+}
+
+function StatTile({ label, value, to, icon: Icon, color }: StatTileProps) {
   return (
     <Link to={to}
-      className="flex items-center justify-between gap-3 rounded-xl border border-card-line bg-card p-4 shadow-2xs hover:bg-layer-hover focus:outline-hidden focus:ring-2 focus:ring-primary-focus md:p-5">
+      className="flex items-center gap-4 rounded-xl border border-card-line bg-card p-4 shadow-2xs hover:bg-layer-hover focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus md:p-5">
+      <span className={`flex size-12 shrink-0 items-center justify-center rounded-full ${tileColors[color]}`}>
+        <Icon className="size-6" aria-hidden />
+      </span>
       <span>
         <span className="block text-sm text-muted-foreground-1">{label}</span>
         <span className="mt-1 block text-3xl font-semibold text-foreground">{value.toLocaleString()}</span>
       </span>
-      <Icon className="size-8 text-muted-foreground-1" aria-hidden />
     </Link>
   )
 }
@@ -50,10 +67,10 @@ function Summary() {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatTile label="Active employees" value={data.activeEmployees} to="/employees" icon={Users} />
-        <StatTile label="Departments" value={data.activeDepartments} to="/departments" icon={Building2} />
+        <StatTile label="Active employees" value={data.activeEmployees} to="/employees" icon={Users} color="blue" />
+        <StatTile label="Departments" value={data.activeDepartments} to="/departments" icon={Building2} color="violet" />
         <StatTile label="Pending manpower forms" value={data.pendingManpowerForms} to="/manpower-forms"
-          icon={ClipboardList} />
+          icon={ClipboardList} color="amber" />
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
