@@ -1,0 +1,23 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: gendiesel-hris
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    # GitHub Actions triggers deploys, after the checks pass.
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
+      - key: Database__MigrateOnStartup
+        value: "true"
+      # A SQL Server reachable from the internet. Render does not provide one.
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Jwt__Key
+        generateValue: true
+      - key: Seed__AdminEmail
+        sync: false
+      - key: Seed__AdminPassword
+        sync: false

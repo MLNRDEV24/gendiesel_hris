@@ -93,3 +93,21 @@ the dates are set on save. Deleting a department, employee or manpower form mark
 ```powershell
 dotnet ef migrations add <Name> --project backend/GendieselHRIS.Api --output-dir Common/Persistence/Migrations
 ```
+
+## Deployment
+
+`Dockerfile` builds one image in which the API also serves the React app.
+`.github/workflows/ci-cd.yml` builds and checks everything on each push and pull request to
+`main`, then deploys to [Render](https://render.com) when the checks pass on `main`.
+
+To connect Render the first time:
+
+1. In Render, create a **Blueprint** from this repository. It reads `render.yaml`.
+2. Enter the values it asks for:
+   - `ConnectionStrings__DefaultConnection`: a SQL Server that Render can reach over the internet.
+   - `Seed__AdminEmail` and `Seed__AdminPassword`: the first admin. The password needs 8 or more
+     characters with upper case, lower case, a digit and a symbol.
+3. Copy the service's **Deploy Hook** URL from its settings.
+4. In GitHub, add it as an Actions secret named `RENDER_DEPLOY_HOOK_URL`.
+
+Until that secret exists, the deploy step is skipped.

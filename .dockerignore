@@ -1,0 +1,9 @@
+**/.git
+**/.claude
+**/.vs
+**/bin
+**/obj
+**/node_modules
+frontend/dist
+**/.env
+**/appsettings.Development.json

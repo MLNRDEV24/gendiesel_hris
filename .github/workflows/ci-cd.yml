@@ -1,0 +1,80 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Build API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build backend/GendieselHRIS.Api -c Release
+      - name: Check no migration is missing
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes --project backend/GendieselHRIS.Api --configuration Release --no-build
+
+  frontend:
+    name: Build web app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  container:
+    name: Build and start container
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t gendiesel-hris .
+      - name: Check the container serves the app
+        # No database here, so only the routes that do not need one are checked.
+        run: |
+          docker run -d --name app -p 10000:10000 -e Jwt__Key="$(openssl rand -hex 32)" gendiesel-hris
+          for i in $(seq 1 30); do
+            curl --silent --fail http://localhost:10000/health && break
+            sleep 2
+          done
+          curl --fail --show-error http://localhost:10000/health
+          curl --silent --fail http://localhost:10000/employees | grep -q "Gendiesel HRIS"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:10000/api/auth/me)" = 401
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:10000/api/missing)" = 404
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs app
+
+  deploy:
+    name: Deploy to Render
+    needs: [backend, frontend, container]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+    steps:
+      - name: Skip, no deploy hook yet
+        if: env.DEPLOY_HOOK == ''
+        run: echo "::notice::The RENDER_DEPLOY_HOOK_URL secret is not set, so nothing was deployed."
+      - name: Deploy this commit
+        if: env.DEPLOY_HOOK != ''
+        run: curl --fail --silent --show-error --request POST "$DEPLOY_HOOK&ref=$GITHUB_SHA" > /dev/null

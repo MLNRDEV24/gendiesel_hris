@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GendieselHRIS.Api.Common.Persistence;
 
-/// <summary>Applies migrations and creates the roles and first admin account. Development only.</summary>
+/// <summary>Applies migrations and creates the roles and first admin account.</summary>
 public static class DbSeeder
 {
     public static async Task SeedAsync(IServiceProvider services)

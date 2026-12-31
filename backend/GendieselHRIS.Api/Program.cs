@@ -32,19 +32,27 @@ builder.Services.AddJwtAuth();
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
+// Hosted deployments opt in, so a new database gets its tables, roles and first admin.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     await DbSeeder.SeedAsync(app.Services);
-}
+
+if (app.Environment.IsDevelopment())
+    app.MapOpenApi();
 else
-{
     app.UseHttpsRedirection();
-}
+
+// The published container serves the built React app from wwwroot.
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapSliceEndpoints();
+app.MapGet("/health", () => Results.Ok());
+
+// An unknown API route stays a 404; any other path is a page in the React app.
+app.MapFallback("/api/{**path}", () => Results.NotFound());
+app.MapFallbackToFile("index.html");
 
 app.Run();
