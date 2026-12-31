@@ -2,14 +2,15 @@ import { BriefcaseBusiness, Building2, ClipboardList, LayoutDashboard, LogOut, M
 import { useState, type ReactNode } from 'react'
 import { NavLink } from 'react-router'
 import { Badge } from '../../components/Feedback'
+import { IconTile } from '../../components/IconTile'
 import type { CurrentUser } from '../auth/api'
 
 const links = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, managersOnly: false },
-  { to: '/employees', label: 'Employees', icon: Users, managersOnly: true },
-  { to: '/departments', label: 'Departments', icon: Building2, managersOnly: false },
-  { to: '/positions', label: 'Positions', icon: BriefcaseBusiness, managersOnly: false },
-  { to: '/manpower-forms', label: 'Manpower forms', icon: ClipboardList, managersOnly: true },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, color: 'cyan' as const, managersOnly: false },
+  { to: '/employees', label: 'Employees', icon: Users, color: 'blue' as const, managersOnly: true },
+  { to: '/departments', label: 'Departments', icon: Building2, color: 'violet' as const, managersOnly: false },
+  { to: '/positions', label: 'Positions', icon: BriefcaseBusiness, color: 'emerald' as const, managersOnly: false },
+  { to: '/manpower-forms', label: 'Manpower forms', icon: ClipboardList, color: 'amber' as const, managersOnly: true },
 ]
 
 interface Props {
@@ -44,22 +45,22 @@ export function AppLayout({ user, canManage, connected, onSignOut, children }: P
           </button>
         </div>
         <nav className="flex flex-col gap-1 px-3" aria-label="Main">
-          {links.filter((link) => canManage || !link.managersOnly).map(({ to, label, icon: Icon }) => (
+          {links.filter((link) => canManage || !link.managersOnly).map(({ to, label, icon, color }) => (
             <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-x-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus ${
+                `flex items-center gap-x-3 rounded-lg px-2 py-1.5 text-sm font-medium text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus ${
                   isActive ? 'bg-muted' : 'hover:bg-layer-hover'
                 }`
               }>
-              <Icon className="size-4 shrink-0" />
+              <IconTile icon={icon} color={color} />
               {label}
             </NavLink>
           ))}
         </nav>
         <div className="mt-auto p-3">
           <button type="button" onClick={onSignOut}
-            className="flex w-full items-center gap-x-3 rounded-lg px-3 py-2 text-sm font-medium text-destructive hover:bg-layer-hover focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus">
-            <LogOut className="size-4 shrink-0" aria-hidden />
+            className="flex w-full items-center gap-x-3 rounded-lg px-2 py-1.5 text-sm font-medium text-destructive hover:bg-layer-hover focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus">
+            <IconTile icon={LogOut} color="red" />
             Sign out
           </button>
         </div>

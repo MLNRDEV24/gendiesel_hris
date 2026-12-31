@@ -2,6 +2,7 @@ import { Building2, CircleCheck, CircleX, ClipboardList, Clock, Users, type Luci
 import { Link } from 'react-router'
 import { Card } from '../../components/Card'
 import { Alert, Spinner } from '../../components/Feedback'
+import { IconTile, type IconColor } from '../../components/IconTile'
 import { errorMessage } from '../../helpers/errorMessage'
 import { useDashboardSummary, type CountByLabel } from './api'
 import { ChartCard } from './ChartCard'
@@ -26,28 +27,19 @@ function foldSmallest(rows: CountByLabel[]) {
   ]
 }
 
-/** Background and icon colour for each tile, in light and dark mode. */
-const tileColors = {
-  blue: 'bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400',
-  violet: 'bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400',
-  amber: 'bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400',
-}
-
 interface StatTileProps {
   label: string
   value: number
   to: string
   icon: LucideIcon
-  color: keyof typeof tileColors
+  color: IconColor
 }
 
-function StatTile({ label, value, to, icon: Icon, color }: StatTileProps) {
+function StatTile({ label, value, to, icon, color }: StatTileProps) {
   return (
     <Link to={to}
       className="flex items-center gap-4 rounded-xl border border-card-line bg-card p-4 shadow-2xs hover:bg-layer-hover focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus md:p-5">
-      <span className={`flex size-12 shrink-0 items-center justify-center rounded-full ${tileColors[color]}`}>
-        <Icon className="size-6" aria-hidden />
-      </span>
+      <IconTile icon={icon} color={color} size="lg" />
       <span>
         <span className="block text-sm text-muted-foreground-1">{label}</span>
         <span className="mt-1 block text-3xl font-semibold text-foreground">{value.toLocaleString()}</span>
