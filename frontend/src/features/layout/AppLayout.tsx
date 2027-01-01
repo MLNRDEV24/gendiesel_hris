@@ -132,7 +132,7 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-6xl flex-col gap-4 p-8">{children}</main>
+      <main className="flex w-full flex-col gap-4 p-8">{children}</main>
     </div>
   )
 }
