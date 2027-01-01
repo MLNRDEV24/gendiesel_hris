@@ -1,5 +1,5 @@
-import { Bell, BriefcaseBusiness, Building2, ClipboardList, LayoutDashboard, LifeBuoy, LogOut, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Bell, BriefcaseBusiness, Building2, ClipboardList, LayoutDashboard, LifeBuoy, LogOut, Maximize, Minimize, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import logo from '../../assets/gendiesel-logo.png'
 import { Badge } from '../../components/Feedback'
@@ -47,6 +47,36 @@ interface Props {
   notifications: number
   onSignOut: () => void
   children: ReactNode
+}
+
+/** Puts the whole app in full screen, and takes it out again (as Esc does). */
+function FullscreenButton() {
+  const [active, setActive] = useState(() => document.fullscreenElement !== null)
+
+  useEffect(() => {
+    const sync = () => setActive(document.fullscreenElement !== null)
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+
+  // Some browsers, such as Safari on iPhone, can't do this.
+  if (!document.fullscreenEnabled) return null
+
+  const label = active ? 'Exit full screen' : 'Full screen'
+  const Icon = active ? Minimize : Maximize
+
+  const toggle = () => {
+    const change = active ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+    // The browser may refuse; the button then simply stays as it was.
+    change.catch(() => {})
+  }
+
+  return (
+    <button type="button" title={label} aria-label={label} onClick={toggle}
+      className="shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus">
+      <Icon className="size-5" aria-hidden />
+    </button>
+  )
 }
 
 export function AppLayout({ user, canManage, isAdmin, connected, notifications, onSignOut, children }: Props) {
@@ -140,6 +170,7 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
         </button>
         <div className="ms-auto flex min-w-0 items-center justify-end gap-3 text-sm">
           <Badge tone={connected ? 'success' : 'neutral'}>Live updates {connected ? 'on' : 'off'}</Badge>
+          <FullscreenButton />
           <Link to="/" title="Notifications" aria-label={`Notifications: ${notifications} new`}
             className="relative shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus">
             <Bell className="size-5" aria-hidden />

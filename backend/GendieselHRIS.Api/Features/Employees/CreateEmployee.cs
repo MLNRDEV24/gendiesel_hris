@@ -17,11 +17,12 @@ public record CreateEmployeeRequest(
     string FirstName,
     string LastName,
     string Email,
+    string PhoneNumber,
     DateOnly? HireDate,
     Guid? DepartmentId,
     Guid? PositionId,
     NewAccount? Account = null)
-    : EmployeeDetails(EmployeeNumber, FirstName, LastName, Email, HireDate, DepartmentId, PositionId);
+    : EmployeeDetails(EmployeeNumber, FirstName, LastName, Email, PhoneNumber, HireDate, DepartmentId, PositionId);
 
 public record CreateEmployeeCommand(CreateEmployeeRequest Request) : IRequest<CreateEmployeeResult>;
 

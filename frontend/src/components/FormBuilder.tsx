@@ -11,9 +11,11 @@ export interface InputField<TName extends string = string> {
   value: string
   /** Defaults to the name. */
   label?: string
-  type?: 'text' | 'email' | 'date' | 'number' | 'password' | 'textarea' | 'select'
+  type?: 'text' | 'email' | 'tel' | 'date' | 'number' | 'password' | 'textarea' | 'select'
   required?: boolean
   minLength?: number
+  /** For phone numbers: how many digits there must be at least. */
+  minDigits?: number
   maxLength?: number
   /** Choices for a `select`. */
   options?: { value: string; label: string }[]
@@ -35,12 +37,18 @@ export interface FormBuilderProps<TName extends string> {
 function schemaFor(fields: InputField[]) {
   return z.object(
     Object.fromEntries(
-      fields.map(({ name, label = name, type, required, minLength, maxLength }) => {
+      fields.map(({ name, label = name, type, required, minLength, minDigits, maxLength }) => {
         // A password is sent exactly as typed, which is how the sign-in form sends it.
         let rule = type === 'password' ? z.string() : z.string().trim()
         if (required) rule = rule.min(1, `${label} is required.`)
         if (minLength) {
           rule = rule.refine((v) => v === '' || v.length >= minLength, `${label} needs at least ${minLength} characters.`)
+        }
+        if (minDigits) {
+          rule = rule.refine(
+            (v) => v === '' || (/^[0-9 +().-]+$/.test(v) && v.replace(/\D/g, '').length >= minDigits),
+            `${label} needs at least ${minDigits} digits, using only numbers, spaces and + - ( ) .`,
+          )
         }
         if (maxLength) rule = rule.max(maxLength, `${label} can be at most ${maxLength} characters.`)
         if (type === 'email') {

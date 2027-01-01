@@ -11,7 +11,8 @@ public record EmployeeDetails(
     [Required, MaxLength(20)] string EmployeeNumber,
     [Required, TrimmedMinLength(2), MaxLength(100)] string FirstName,
     [Required, TrimmedMinLength(2), MaxLength(100)] string LastName,
-    [Required, EmailAddress, MaxLength(256)] string Email,
+    [Required, EmailAddress, TrimmedMinLength(6), MaxLength(256)] string Email,
+    [Required, PhoneNumberDigits(7), MaxLength(30)] string PhoneNumber,
     [Required] DateOnly? HireDate,
     [Required] Guid? DepartmentId,
     [Required] Guid? PositionId)
@@ -22,6 +23,7 @@ public record EmployeeDetails(
         employee.FirstName = FirstName.Trim();
         employee.LastName = LastName.Trim();
         employee.Email = Email.Trim();
+        employee.PhoneNumber = PhoneNumber.Trim();
         employee.HireDate = HireDate!.Value;
         employee.DepartmentId = DepartmentId!.Value;
         employee.PositionId = PositionId!.Value;

@@ -28,6 +28,7 @@ public class GetEmployeesHandler(AppDbContext db, IPaginationService pagination)
                 e => e.FirstName + " " + e.LastName,
                 e => e.LastName + ", " + e.FirstName,
                 e => e.Email,
+                e => e.PhoneNumber,
                 e => e.Department.Name,
                 e => e.Position.Name
             ],

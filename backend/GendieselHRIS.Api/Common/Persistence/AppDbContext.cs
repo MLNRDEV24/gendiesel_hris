@@ -56,6 +56,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             employee.Property(e => e.FirstName).HasMaxLength(100).IsRequired();
             employee.Property(e => e.LastName).HasMaxLength(100).IsRequired();
             employee.Property(e => e.Email).HasMaxLength(256).IsRequired().UseCollation(ignoreCase);
+            employee.Property(e => e.PhoneNumber).HasMaxLength(30).IsRequired();
             employee.HasIndex(e => e.EmployeeNumber).IsUnique();
             employee.HasIndex(e => e.Email).IsUnique();
             // One-to-one, so the database refuses a second employee for the same account.

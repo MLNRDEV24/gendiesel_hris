@@ -7,6 +7,7 @@ export interface EmployeeInput {
   firstName: string
   lastName: string
   email: string
+  phoneNumber: string
   /** yyyy-MM-dd */
   hireDate: string
   departmentId: string

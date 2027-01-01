@@ -105,7 +105,7 @@ check('deactivate role (204)', (await send('DELETE', `/api/roles/${auditor.id}`,
 // One account per employee
 const accountDept = await (await send('POST', '/api/departments', token, { name: 'Smoke Account Dept' })).json()
 const accountPos = await (await send('POST', '/api/positions', token, { name: 'Smoke Account Position' })).json()
-const hire = (employeeNumber, firstName, lastName, address) => ({ employeeNumber, firstName, lastName, email: address, hireDate: '2026-01-15', departmentId: accountDept.id, positionId: accountPos.id })
+const hire = (employeeNumber, firstName, lastName, address) => ({ employeeNumber, firstName, lastName, email: address, phoneNumber: '0917 555 0100', hireDate: '2026-01-15', departmentId: accountDept.id, positionId: accountPos.id })
 const holderInput = hire('SMOKE-A', 'Smoke', 'Test', 'smoke.test@gendiesel.local')
 const holder = await (await send('POST', '/api/employees', token, holderInput)).json()
 check('new employee has no account', holder.userId === null)
@@ -171,7 +171,7 @@ check('duplicate position is 409', (await send('POST', '/api/positions', token, 
 check('update position', (await (await send('PUT', `/api/positions/${lead.id}`, token, { name: 'Smoke Lead', description: 'Leads', isActive: true })).json()).description === 'Leads')
 check('employee role can list positions', (await send('GET', '/api/positions', employee.token)).status === 200)
 check('employee role cannot create positions (403)', (await send('POST', '/api/positions', employee.token, { name: 'Nope' })).status === 403)
-const person = { employeeNumber: 'SMOKE-1', firstName: 'Smoke', lastName: 'Person', email: 'smoke.person@gendiesel.local', positionId: tester.id, hireDate: '2026-01-15', departmentId: dept.id }
+const person = { employeeNumber: 'SMOKE-1', firstName: 'Smoke', lastName: 'Person', email: 'smoke.person@gendiesel.local', phoneNumber: '+63 (917) 555-0101', positionId: tester.id, hireDate: '2026-01-15', departmentId: dept.id }
 const createdEmp = await send('POST', '/api/employees', token, person)
 check('create employee (201)', createdEmp.status === 201)
 const emp = await createdEmp.json()
@@ -179,6 +179,10 @@ check('employee has GUID, department name, audit fields', guid.test(emp.id) && e
 check('unknown position is 400', (await send('POST', '/api/employees', token, { ...person, employeeNumber: 'SMOKE-3', email: 'three@gendiesel.local', positionId: '00000000-0000-0000-0000-000000000001' })).status === 400)
 check('duplicate employee is 409', (await send('POST', '/api/employees', token, person)).status === 409)
 check('unknown department is 400', (await send('POST', '/api/employees', token, { ...person, employeeNumber: 'SMOKE-2', email: 'two@gendiesel.local', departmentId: '00000000-0000-0000-0000-000000000001' })).status === 400)
+check('email under 6 characters is 400', (await send('POST', '/api/employees', token, { ...person, employeeNumber: 'SMOKE-E', email: 'a@b.c' })).status === 400)
+check('phone under 7 digits is 400', (await send('POST', '/api/employees', token, { ...person, employeeNumber: 'SMOKE-P', email: 'phone@gendiesel.local', phoneNumber: '123-456' })).status === 400)
+check('phone with letters is 400', (await send('POST', '/api/employees', token, { ...person, employeeNumber: 'SMOKE-P', email: 'phone@gendiesel.local', phoneNumber: '0917abc5550101' })).status === 400)
+check('missing phone is 400', (await send('POST', '/api/employees', token, { ...person, employeeNumber: 'SMOKE-P', email: 'phone@gendiesel.local', phoneNumber: undefined })).status === 400)
 check('create with bad email is 400', (await send('POST', '/api/employees', token, { ...person, email: 'bad' })).status === 400)
 const path = `/api/employees/${emp.id}`
 check('update with bad email is 400', (await send('PUT', path, token, { ...person, email: 'bad', isActive: true })).status === 400)
@@ -187,7 +191,7 @@ check('update with blank name is 400', (await send('PUT', path, token, { ...pers
 const promoted = await (await send('PUT', path, token, { ...person, positionId: lead.id, isActive: true })).json()
 check('update employee', promoted.positionName === 'Smoke Lead' && promoted.dateUpdated !== null)
 check('get employee by id', (await send('GET', path, token)).status === 200)
-for (const [what, search] of [['number', 'smoke-1'], ['full name', 'smoke person'], ['email', 'PERSON@'], ['position', 'smoke lead'], ['department', 'emp dept']]) {
+for (const [what, search] of [['phone', '555-0101'], ['number', 'smoke-1'], ['full name', 'smoke person'], ['email', 'PERSON@'], ['position', 'smoke lead'], ['department', 'emp dept']]) {
   check(`employee search by ${what}`, (await find('/api/employees', search)).items.some((e) => e.id === emp.id))
 }
 check('position search', (await find('/api/positions', 'LEAD')).totalCount === 1)
@@ -222,7 +226,7 @@ check('employee role cannot read manpower forms (403)', (await send('GET', '/api
 const before = await (await send('GET', '/api/dashboard', token)).json()
 const dashDept = await (await send('POST', '/api/departments', token, { name: 'Smoke Dash Dept' })).json()
 const today = new Date().toISOString().slice(0, 10)
-await send('POST', '/api/employees', token, { employeeNumber: 'SMOKE-D', firstName: 'Dash', lastName: 'Person', email: 'smoke.dash@gendiesel.local', positionId: tester.id, hireDate: today, departmentId: dashDept.id })
+await send('POST', '/api/employees', token, { employeeNumber: 'SMOKE-D', firstName: 'Dash', lastName: 'Person', email: 'smoke.dash@gendiesel.local', phoneNumber: '09175550102', positionId: tester.id, hireDate: today, departmentId: dashDept.id })
 await send('POST', '/api/manpower-forms', token, { jobTitle: 'Smoke Mechanic' })
 const after = await (await send('GET', '/api/dashboard', token)).json()
 check('dashboard counts new records', after.activeEmployees === before.activeEmployees + 1 && after.activeDepartments === before.activeDepartments + 1 && after.pendingManpowerForms === before.pendingManpowerForms + 1)

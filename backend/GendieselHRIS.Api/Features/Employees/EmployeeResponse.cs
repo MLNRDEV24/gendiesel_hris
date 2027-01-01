@@ -9,6 +9,7 @@ public record EmployeeResponse(
     string FirstName,
     string LastName,
     string Email,
+    string PhoneNumber,
     DateOnly HireDate,
     Guid DepartmentId,
     string DepartmentName,
@@ -20,7 +21,8 @@ public record EmployeeResponse(
     Guid? UserId)
 {
     public static readonly Expression<Func<Employee, EmployeeResponse>> Projection =
-        e => new(e.Id, e.EmployeeNumber, e.FirstName, e.LastName, e.Email, e.HireDate,
+        e => new(e.Id, e.EmployeeNumber, e.FirstName, e.LastName, e.Email, e.PhoneNumber,
+            e.HireDate,
             e.DepartmentId, e.Department.Name, e.PositionId, e.Position.Name, e.IsActive, e.DateCreated, e.DateUpdated,
             e.UserId);
 }

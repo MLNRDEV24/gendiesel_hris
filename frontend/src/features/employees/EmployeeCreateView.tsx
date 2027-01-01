@@ -45,9 +45,10 @@ export function EmployeeCreateView({ isAdmin }: { isAdmin: boolean }) {
 
     const employee: InputField<FieldName>[] = [
       text('employeeNumber', 'Employee no.', 20),
-      { ...text('email', 'Email', 256), type: 'email' },
+      { ...text('email', 'Email', 256), type: 'email', minLength: 6 },
       { ...text('firstName', 'First name', 100), minLength: 2 },
       { ...text('lastName', 'Last name', 100), minLength: 2 },
+      { ...text('phoneNumber', 'Phone number', 30), type: 'tel', minDigits: 7 },
       { name: 'hireDate', label: 'Hire date', type: 'date', required: true, value: existing?.hireDate ?? '' },
       {
         name: 'departmentId',
