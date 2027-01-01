@@ -238,3 +238,23 @@ check('employee role cannot read dashboard (403)', (await send('GET', '/api/dash
 
 check('deactivate position (204)', (await send('DELETE', `/api/positions/${lead.id}`, token)).status === 204)
 check('cannot assign a deactivated position (400)', (await send('POST', '/api/employees', token, { ...person, employeeNumber: 'SMOKE-4', email: 'four@gendiesel.local', positionId: lead.id })).status === 400)
+
+const leave = { title: 'Smoke Vacation', isPaid: true }
+const createdLeave = await send('POST', '/api/leave-types', token, leave)
+check('create leave type (201)', createdLeave.status === 201)
+const vacation = await createdLeave.json()
+check('leave type has GUID, paid flag, audit fields', guid.test(vacation.id) && vacation.isPaid === true && vacation.isActive && vacation.dateCreated.endsWith('Z') && vacation.dateUpdated === null)
+check('duplicate leave type in another case is 409', (await send('POST', '/api/leave-types', token, { ...leave, title: 'SMOKE vacation' })).status === 409)
+check('blank leave title is 400', (await send('POST', '/api/leave-types', token, { ...leave, title: ' ' })).status === 400)
+check('leave type without isPaid is 400', (await send('POST', '/api/leave-types', token, { title: 'Smoke Sick' })).status === 400)
+const leavePath = `/api/leave-types/${vacation.id}`
+const unpaid = await (await send('PUT', leavePath, token, { ...leave, isPaid: false, isActive: true })).json()
+check('update leave type', unpaid.isPaid === false && unpaid.dateUpdated !== null)
+check('paid flag survives a reload', (await (await send('GET', leavePath, token)).json()).isPaid === false)
+check('leave type search', (await find('/api/leave-types', 'VACAT')).totalCount === 1)
+check('employee role can list leave types', (await send('GET', '/api/leave-types', employee.token)).status === 200)
+check('employee role cannot create leave types (403)', (await send('POST', '/api/leave-types', employee.token, { title: 'Nope', isPaid: true })).status === 403)
+check('deactivate leave type (204)', (await send('DELETE', leavePath, token)).status === 204)
+const activeLeaves = await (await send('GET', '/api/leave-types', token)).json()
+const allLeaves = await (await send('GET', '/api/leave-types?includeInactive=true', token)).json()
+check('deactivated leave type is only inactive', activeLeaves.totalCount === 0 && allLeaves.totalCount === 1)

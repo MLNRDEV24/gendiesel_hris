@@ -11,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Position> Positions => Set<Position>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<ManpowerForm> ManpowerForms => Set<ManpowerForm>();
+    public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -40,6 +41,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             position.Property(p => p.Name).HasMaxLength(100).IsRequired().UseCollation(ignoreCase);
             position.Property(p => p.Description).HasMaxLength(500);
             position.HasIndex(p => p.Name).IsUnique();
+        });
+
+        builder.Entity<LeaveType>(leaveType =>
+        {
+            leaveType.Property(l => l.Title).HasMaxLength(100).IsRequired().UseCollation(ignoreCase);
+            leaveType.HasIndex(l => l.Title).IsUnique();
         });
 
         builder.Entity<ManpowerForm>(form =>

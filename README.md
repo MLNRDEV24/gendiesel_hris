@@ -14,6 +14,7 @@ backend/GendieselHRIS.Api/
   Features/Auth/            Login, GetCurrentUser
   Features/Departments/     Department create, read, update, deactivate
   Features/Employees/       Employee create, read, update, deactivate
+  Features/LeaveTypes/      Leave type create, read, update, deactivate
   Features/ManpowerForms/   Manpower form create, read, update, deactivate
   Features/Notifications/   SignalR hub and event handlers
   Models/                   Entities
@@ -82,6 +83,8 @@ In Development the API applies migrations and seeds the roles and admin account 
 | POST, PUT, DELETE | `/api/departments` | Admin, HR |
 | GET, POST, PUT, DELETE | `/api/employees` | Admin, HR |
 | GET, POST, PUT, DELETE | `/api/manpower-forms` | Admin, HR |
+| GET | `/api/leave-types`, `/api/leave-types/{id}` | Signed in |
+| POST, PUT, DELETE | `/api/leave-types`, `/api/leave-types/{id}` | Admin, HR |
 | GET, POST, PUT, DELETE | `/api/roles` | Admin |
 | GET | `/api/dashboard` | Admin, HR |
 | GET | `/api/positions`, `/api/positions/{id}` | any signed-in user |
@@ -91,7 +94,7 @@ In Development the API applies migrations and seeds the roles and admin account 
 ## Data conventions
 
 All keys are GUIDs. Entities derive from `BaseEntity` (`Id`, `DateCreated`, `DateUpdated`, `IsActive`);
-the dates are set on save. Deleting a department, employee or manpower form marks it inactive instead of removing the row.
+the dates are set on save. Deleting a department, employee, leave type or manpower form marks it inactive instead of removing the row.
 
 ## Add a migration
 

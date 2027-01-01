@@ -12,6 +12,8 @@ import { EmployeeCreateView } from './features/employees/EmployeeCreateView'
 import { EmployeesSection } from './features/employees/EmployeesSection'
 import { HelpPage } from './features/help/HelpPage'
 import { AppLayout } from './features/layout/AppLayout'
+import { LeaveTypeCreateView } from './features/leaveTypes/LeaveTypeCreateView'
+import { LeaveTypesSection } from './features/leaveTypes/LeaveTypesSection'
 import { PositionCreateView } from './features/positions/PositionCreateView'
 import { PositionsSection } from './features/positions/PositionsSection'
 import { ManpowerFormCreateView } from './features/manpowerForms/ManpowerFormCreateView'
@@ -39,12 +41,15 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
           <Route path="help" element={<HelpPage canManage={canManage} />} />
           <Route path="departments" element={<DepartmentsSection canManage={canManage} />} />
           <Route path="positions" element={<PositionsSection canManage={canManage} />} />
+          <Route path="leave-types" element={<LeaveTypesSection canManage={canManage} />} />
           {canManage && (
             <>
               <Route path="departments/new" element={<DepartmentCreateView />} />
               <Route path="departments/:id/edit" element={<DepartmentCreateView />} />
               <Route path="positions/new" element={<PositionCreateView />} />
               <Route path="positions/:id/edit" element={<PositionCreateView />} />
+              <Route path="leave-types/new" element={<LeaveTypeCreateView />} />
+              <Route path="leave-types/:id/edit" element={<LeaveTypeCreateView />} />
               <Route path="employees" element={<EmployeesSection isAdmin={isAdmin} />} />
               <Route path="employees/new" element={<EmployeeCreateView isAdmin={isAdmin} />} />
               <Route path="employees/:id/edit" element={<EmployeeCreateView isAdmin={isAdmin} />} />
