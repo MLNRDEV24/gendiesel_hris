@@ -2,7 +2,6 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import type { PagedResult, PageParams } from '../helpers/crudApi'
 import { errorMessage } from '../helpers/errorMessage'
 import { useListParams } from '../helpers/useListParams'
-import { Card } from './Card'
 import { DataTable, type Column } from './DataTable'
 import { Alert, Spinner } from './Feedback'
 import { PageHeader } from './PageHeader'
@@ -37,7 +36,7 @@ export function DataList<T>({ title, hooks, columns, rowKey, emptyText, add, err
     <>
       <PageHeader label={title} url={add?.to} buttonLabel={add?.label} />
 
-      <Card>
+      <div className="flex flex-col gap-4">
         {failure && <Alert>{errorMessage(failure)}</Alert>}
 
         <TableToolbar search={view.search} onSearch={view.setSearch}
@@ -54,7 +53,7 @@ export function DataList<T>({ title, hooks, columns, rowKey, emptyText, add, err
 
         <Pagination label={`${title} pages`} page={view.page} totalPages={totalPages}
           totalCount={list.data?.totalCount ?? 0} onChange={view.setPage} />
-      </Card>
+      </div>
     </>
   )
 }
