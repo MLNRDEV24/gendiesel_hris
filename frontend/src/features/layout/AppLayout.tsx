@@ -1,4 +1,4 @@
-import { Bell, BriefcaseBusiness, Building2, ClipboardList, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
+import { Bell, BriefcaseBusiness, Building2, ClipboardList, LayoutDashboard, LifeBuoy, LogOut, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import logo from '../../assets/gendiesel-logo.png'
@@ -62,7 +62,7 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
   }
 
   return (
-    <div className={`min-h-screen transition-all ${collapsed ? '' : 'lg:ps-64'}`}>
+    <div className={`min-h-screen bg-white transition-all ${collapsed ? '' : 'lg:ps-64'}`}>
       {open && (
         <button type="button" aria-label="Close menu" className="fixed inset-0 z-20 bg-black/50 lg:hidden"
           onClick={() => setOpen(false)} />
@@ -110,7 +110,16 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
           })}
         </nav>
         <hr className="mt-auto border-card-line" />
-        <div className="p-3">
+        <div className="flex flex-col gap-1 p-3">
+          <NavLink to="/help" onClick={() => setOpen(false)}
+            className={({ isActive }) =>
+              `flex items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 ${
+                isActive ? 'bg-gray-100' : 'hover:bg-gray-50'
+              }`
+            }>
+            <LifeBuoy className="size-5 shrink-0 text-gray-500" aria-hidden />
+            Help and support
+          </NavLink>
           <button type="button" onClick={onSignOut}
             className="flex w-full items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-100 hover:text-red-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-400">
             <LogOut className="size-5 shrink-0" aria-hidden />

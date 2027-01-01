@@ -10,6 +10,7 @@ import { DepartmentsSection } from './features/departments/DepartmentsSection'
 import { EmployeeAccountView } from './features/employees/EmployeeAccountView'
 import { EmployeeCreateView } from './features/employees/EmployeeCreateView'
 import { EmployeesSection } from './features/employees/EmployeesSection'
+import { HelpPage } from './features/help/HelpPage'
 import { AppLayout } from './features/layout/AppLayout'
 import { PositionCreateView } from './features/positions/PositionCreateView'
 import { PositionsSection } from './features/positions/PositionsSection'
@@ -35,6 +36,7 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
       <Suspense fallback={<Spinner label="Loading…" />}>
         <Routes>
           <Route index element={<DashboardPage canManage={canManage} messages={messages} />} />
+          <Route path="help" element={<HelpPage canManage={canManage} />} />
           <Route path="departments" element={<DepartmentsSection canManage={canManage} />} />
           <Route path="positions" element={<PositionsSection canManage={canManage} />} />
           {canManage && (
