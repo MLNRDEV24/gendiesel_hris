@@ -19,7 +19,7 @@ const fields = (existing?: LeaveType) => [
 export function LeaveTypeCreateView() {
   return (
     <CreateView
-      noun="leave type"
+      noun="leave request type"
       backTo="/leave-types"
       hooks={leaveTypeHooks}
       fields={fields}

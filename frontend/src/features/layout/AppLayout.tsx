@@ -27,7 +27,7 @@ const sections: { label: string; links: NavItem[] }[] = [
       { to: '/employees', label: 'Employees', icon: Users, managersOnly: true },
       { to: '/departments', label: 'Departments', icon: Building2, managersOnly: false },
       { to: '/positions', label: 'Positions', icon: BriefcaseBusiness, managersOnly: false },
-      { to: '/leave-types', label: 'Leave types', icon: CalendarDays, managersOnly: false },
+      { to: '/leave-types', label: 'Leave request types', icon: CalendarDays, managersOnly: false },
       { to: '/manpower-forms', label: 'Manpower forms', icon: ClipboardList, managersOnly: true },
     ],
   },

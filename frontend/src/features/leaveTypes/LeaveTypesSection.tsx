@@ -42,12 +42,12 @@ export function LeaveTypesSection({ canManage }: { canManage: boolean }) {
 
   return (
     <DataList
-      title="Leave types"
+      title="Leave request types"
       hooks={leaveTypeHooks}
       columns={columns}
       rowKey={(l) => l.id}
-      emptyText="No leave types yet."
-      add={canManage ? { label: 'Add leave type', to: '/leave-types/new' } : undefined}
+      emptyText="No leave request types yet."
+      add={canManage ? { label: 'Add leave request type', to: '/leave-types/new' } : undefined}
       error={update.error ?? remove.error}
     />
   )
