@@ -22,6 +22,7 @@ export interface Employee extends EmployeeInput {
   departmentName: string
   /** The employee's sign-in account, if any. */
   userId: string | null
+  withAccount: boolean
   positionName: string
   dateCreated: string
   dateUpdated: string | null

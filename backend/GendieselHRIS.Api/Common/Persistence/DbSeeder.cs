@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GendieselHRIS.Api.Common.Persistence;
 
-/// <summary>Applies migrations and creates the roles and first admin account.</summary>
+/// <summary>Applies migrations and creates the roles and the accounts named in the settings.</summary>
 public static class DbSeeder
 {
     public static async Task SeedAsync(IServiceProvider services)
@@ -23,25 +23,36 @@ public static class DbSeeder
         }
 
         var config = provider.GetRequiredService<IConfiguration>();
-        var email = config["Seed:AdminEmail"];
-        var password = config["Seed:AdminPassword"];
+        var users = provider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        await SeedAccountAsync(users, config["Seed:AdminEmail"], config["Seed:AdminPassword"],
+            "System", "Admin", Roles.Admin);
+        // Optional: a plain account for trying out what an employee can see.
+        await SeedAccountAsync(users, config["Seed:EmployeeEmail"], config["Seed:EmployeePassword"],
+            "Sample", "Employee", Roles.Employee);
+    }
+
+    /// <summary>Does nothing when a setting is missing or the email already has an account.</summary>
+    private static async Task SeedAccountAsync(
+        UserManager<ApplicationUser> users, string? email, string? password,
+        string firstName, string lastName, string role)
+    {
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             return;
 
-        var users = provider.GetRequiredService<UserManager<ApplicationUser>>();
         if (await users.FindByEmailAsync(email) is not null)
             return;
 
-        var admin = new ApplicationUser
+        var user = new ApplicationUser
         {
             UserName = email,
             Email = email,
             EmailConfirmed = true,
-            FirstName = "System",
-            LastName = "Admin"
+            FirstName = firstName,
+            LastName = lastName
         };
-        Ensure(await users.CreateAsync(admin, password));
-        Ensure(await users.AddToRoleAsync(admin, Roles.Admin));
+        Ensure(await users.CreateAsync(user, password));
+        Ensure(await users.AddToRoleAsync(user, role));
     }
 
     private static void Ensure(IdentityResult result)

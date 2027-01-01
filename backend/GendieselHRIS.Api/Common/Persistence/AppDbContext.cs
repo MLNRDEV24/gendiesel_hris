@@ -12,6 +12,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<ManpowerForm> ManpowerForms => Set<ManpowerForm>();
     public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
+    public DbSet<Onboarding> Onboardings => Set<Onboarding>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -49,6 +50,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             leaveType.HasIndex(l => l.Title).IsUnique();
         });
 
+        builder.Entity<Onboarding>(onboarding =>
+        {
+            onboarding.Property(o => o.DocumentTitle).HasMaxLength(100).IsRequired().UseCollation(ignoreCase);
+            onboarding.HasIndex(o => o.DocumentTitle).IsUnique();
+        });
+
         builder.Entity<ManpowerForm>(form =>
         {
             form.Property(f => f.JobTitle).HasMaxLength(150).IsRequired();
@@ -66,6 +73,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             employee.Property(e => e.PhoneNumber).HasMaxLength(30).IsRequired();
             employee.HasIndex(e => e.EmployeeNumber).IsUnique();
             employee.HasIndex(e => e.Email).IsUnique();
+            // Computed and stored by PostgreSQL, so it can never disagree with UserId.
+            employee.Property(e => e.WithAccount).HasComputedColumnSql("\"UserId\" IS NOT NULL", stored: true);
             // One-to-one, so the database refuses a second employee for the same account.
             employee.HasOne(e => e.User)
                 .WithOne()

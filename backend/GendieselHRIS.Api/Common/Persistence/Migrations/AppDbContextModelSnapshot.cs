@@ -234,6 +234,11 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("WithAccount")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("boolean")
+                        .HasComputedColumnSql("\"UserId\" IS NOT NULL", true);
+
                     b.HasKey("Id");
 
                     b.HasIndex("DepartmentId");
@@ -316,6 +321,38 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("ManpowerForms");
+                });
+
+            modelBuilder.Entity("GendieselHRIS.Api.Models.Onboarding", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DateCreated")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DateUpdated")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DocumentTitle")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("ignore_case");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentTitle")
+                        .IsUnique();
+
+                    b.ToTable("Onboardings");
                 });
 
             modelBuilder.Entity("GendieselHRIS.Api.Models.Position", b =>

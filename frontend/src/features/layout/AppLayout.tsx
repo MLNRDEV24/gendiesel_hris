@@ -1,9 +1,10 @@
-import { Bell, BriefcaseBusiness, Building2, CalendarDays, ClipboardList, LayoutDashboard, LifeBuoy, LogOut, Maximize, Minimize, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
+import { Bell, BriefcaseBusiness, Building2, CalendarDays, ClipboardList, FileCheck, LayoutDashboard, LifeBuoy, LogOut, Maximize, Minimize, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import logo from '../../assets/gendiesel-logo.png'
 import { Badge } from '../../components/Feedback'
 import type { CurrentUser } from '../auth/api'
+import { ProfileMenu } from './ProfileMenu'
 
 interface NavItem {
   to: string
@@ -29,6 +30,7 @@ const sections: { label: string; links: NavItem[] }[] = [
       { to: '/positions', label: 'Positions', icon: BriefcaseBusiness, managersOnly: false },
       { to: '/leave-types', label: 'Leave request types', icon: CalendarDays, managersOnly: false },
       { to: '/manpower-forms', label: 'Manpower forms', icon: ClipboardList, managersOnly: true },
+      { to: '/onboarding', label: 'Onboarding', icon: FileCheck, managersOnly: false },
     ],
   },
   {
@@ -84,16 +86,19 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
   // Only matters on small screens, where the sidebar slides over the page.
   const [open, setOpen] = useState(false)
 
-  // On wide screens the sidebar can be tucked away. The choice is remembered.
+  // On wide screens the sidebar can be shrunk to a strip of icons. The choice is remembered.
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar') === 'collapsed')
   const CollapseIcon = collapsed ? PanelLeftOpen : PanelLeftClose
   const toggleCollapsed = () => {
     localStorage.setItem('sidebar', collapsed ? 'expanded' : 'collapsed')
     setCollapsed(!collapsed)
   }
+  /** Classes for the shrunken sidebar. Each starts with `lg:`, so small screens keep the full one. */
+  const mini = (classes: string) => (collapsed ? classes : '')
+  const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
 
   return (
-    <div className={`min-h-screen bg-white transition-all ${collapsed ? '' : 'lg:ps-64'}`}>
+    <div className={`min-h-screen bg-white transition-all ${collapsed ? 'lg:ps-16' : 'lg:ps-64'}`}>
       {open && (
         <button type="button" aria-label="Close menu" className="fixed inset-0 z-20 bg-black/50 lg:hidden"
           onClick={() => setOpen(false)} />
@@ -101,13 +106,16 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
 
       <aside
         id="sidebar"
-        className={`fixed inset-y-0 start-0 z-30 flex w-64 flex-col border-e border-card-line bg-white transition-all ${
+        className={`fixed inset-y-0 start-0 z-30 flex w-64 flex-col border-e border-card-line bg-white transition-all lg:visible lg:translate-x-0 ${
           open ? 'visible translate-x-0' : 'invisible -translate-x-full'
-        } ${collapsed ? 'lg:invisible lg:-translate-x-full' : 'lg:visible lg:translate-x-0'}`}
+        } ${mini('lg:w-16')}`}
       >
         <div className="flex h-16 shrink-0 items-center gap-x-2 border-b border-card-line px-3">
           <span className="flex flex-1 justify-center">
-            <img src={logo} alt="Gendiesel Philippines Inc." className="h-12 w-auto max-w-full" />
+            <img src={logo} alt="Gendiesel Philippines Inc." className={`h-12 w-auto max-w-full ${mini('lg:hidden')}`} />
+            {/* The same picture cut down to the emblem on its left. */}
+            <img src={logo} alt="Gendiesel Philippines Inc."
+              className={`hidden h-11 w-[33px] max-w-none object-cover object-left ${mini('lg:block')}`} />
           </span>
           <button type="button" aria-label="Close menu" className="text-gray-500 lg:hidden"
             onClick={() => setOpen(false)}>
@@ -122,18 +130,19 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
 
             return (
               <div key={section.label} role="group" aria-label={section.label} className="flex flex-col gap-1">
-                <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                <p className={`px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400 ${mini('lg:hidden')}`}>
                   {section.label}
                 </p>
                 {visible.map(({ to, label, icon: Icon }) => (
-                  <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)}
+                  <NavLink key={to} to={to} end={to === '/'} title={collapsed ? label : undefined}
+                    onClick={() => setOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 ${
+                      `flex items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 ${mini('lg:justify-center lg:px-0')} ${
                         isActive ? 'bg-gray-100' : 'hover:bg-gray-50'
                       }`
                     }>
                     <Icon className="size-5 shrink-0 text-gray-500" aria-hidden />
-                    {label}
+                    <span className={mini('lg:sr-only')}>{label}</span>
                   </NavLink>
                 ))}
               </div>
@@ -142,19 +151,19 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
         </nav>
         <hr className="mt-auto border-card-line" />
         <div className="flex flex-col gap-1 p-3">
-          <NavLink to="/help" onClick={() => setOpen(false)}
+          <NavLink to="/help" title={collapsed ? 'Help and support' : undefined} onClick={() => setOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 ${
+              `flex items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 ${mini('lg:justify-center lg:px-0')} ${
                 isActive ? 'bg-gray-100' : 'hover:bg-gray-50'
               }`
             }>
             <LifeBuoy className="size-5 shrink-0 text-gray-500" aria-hidden />
-            Help and support
+            <span className={mini('lg:sr-only')}>Help and support</span>
           </NavLink>
-          <button type="button" onClick={onSignOut}
-            className="flex w-full items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-100 hover:text-red-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-400">
+          <button type="button" title={collapsed ? 'Sign out' : undefined} onClick={onSignOut}
+            className={`flex w-full items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-100 hover:text-red-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-400 ${mini('lg:justify-center lg:px-0')}`}>
             <LogOut className="size-5 shrink-0" aria-hidden />
-            Sign out
+            <span className={mini('lg:sr-only')}>Sign out</span>
           </button>
         </div>
       </aside>
@@ -165,7 +174,7 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
           <Menu className="size-5" />
         </button>
         <button type="button" onClick={toggleCollapsed} aria-controls="sidebar" aria-expanded={!collapsed}
-          aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'} title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+          aria-label={toggleLabel} title={toggleLabel}
           className="hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus lg:inline-flex">
           <CollapseIcon className="size-5" aria-hidden />
         </button>
@@ -181,9 +190,7 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
               </span>
             )}
           </Link>
-          <span className="truncate text-foreground" title={user.roles.join(', ')}>
-            {user.firstName} {user.lastName}
-          </span>
+          <ProfileMenu user={user} onSignOut={onSignOut} />
         </div>
       </header>
 

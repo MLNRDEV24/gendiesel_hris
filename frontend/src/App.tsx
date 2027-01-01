@@ -19,8 +19,11 @@ import { PositionsSection } from './features/positions/PositionsSection'
 import { ManpowerFormCreateView } from './features/manpowerForms/ManpowerFormCreateView'
 import { ManpowerFormsSection } from './features/manpowerForms/ManpowerFormsSection'
 import { useNotifications } from './features/notifications/useNotifications'
+import { OnboardingCreateView } from './features/onboardings/OnboardingCreateView'
+import { OnboardingsSection } from './features/onboardings/OnboardingsSection'
 import { RoleCreateView } from './features/roles/RoleCreateView'
 import { RolesSection } from './features/roles/RolesSection'
+import { SettingsPage } from './features/settings/SettingsPage'
 
 // The chart library is large, so it is only downloaded with the dashboard.
 const DashboardPage = lazy(() =>
@@ -39,11 +42,15 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
         <Routes>
           <Route index element={<DashboardPage canManage={canManage} messages={messages} />} />
           <Route path="help" element={<HelpPage canManage={canManage} />} />
+          <Route path="settings" element={<SettingsPage user={user} />} />
           <Route path="departments" element={<DepartmentsSection canManage={canManage} />} />
           <Route path="positions" element={<PositionsSection canManage={canManage} />} />
           <Route path="leave-types" element={<LeaveTypesSection canManage={canManage} />} />
+          <Route path="onboarding" element={<OnboardingsSection canManage={canManage} />} />
           {canManage && (
             <>
+              <Route path="onboarding/new" element={<OnboardingCreateView />} />
+              <Route path="onboarding/:id/edit" element={<OnboardingCreateView />} />
               <Route path="departments/new" element={<DepartmentCreateView />} />
               <Route path="departments/:id/edit" element={<DepartmentCreateView />} />
               <Route path="positions/new" element={<PositionCreateView />} />

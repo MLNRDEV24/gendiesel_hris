@@ -30,7 +30,7 @@ public record EmployeeDetails(
     }
 }
 
-public enum SaveError { None, NotFound, Duplicate, InvalidDepartment, InvalidPosition }
+public enum SaveError { None, NotFound, DuplicateNumber, DuplicateEmail, InvalidDepartment, InvalidPosition }
 
 public record SaveEmployeeResult(EmployeeResponse? Employee, SaveError Error = SaveError.None);
 
@@ -41,12 +41,13 @@ public static class EmployeeRules
         this AppDbContext db, EmployeeDetails details, Employee? existing, CancellationToken cancellationToken)
     {
         var number = details.EmployeeNumber.Trim();
-        var email = details.Email.Trim();
         var id = existing?.Id ?? Guid.Empty;
 
-        if (await db.Employees.AnyAsync(
-                e => e.Id != id && (e.EmployeeNumber == number || e.Email == email), cancellationToken))
-            return SaveError.Duplicate;
+        if (await db.IsEmployeeEmailTakenAsync(details.Email, existing?.Id, cancellationToken))
+            return SaveError.DuplicateEmail;
+
+        if (await db.Employees.AnyAsync(e => e.Id != id && e.EmployeeNumber == number, cancellationToken))
+            return SaveError.DuplicateNumber;
 
         // Someone already in a department or position that was later deactivated can still be edited.
         if (existing?.DepartmentId != details.DepartmentId
@@ -72,8 +73,11 @@ public static class EmployeeProblems
 {
     public static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult From(SaveError error) => error switch
     {
-        SaveError.Duplicate => TypedResults.Problem(
-            "Another employee already has that employee number or email.",
+        SaveError.DuplicateEmail => TypedResults.Problem(
+            "Another employee already uses that email.",
+            statusCode: StatusCodes.Status409Conflict),
+        SaveError.DuplicateNumber => TypedResults.Problem(
+            "Another employee already has that employee number.",
             statusCode: StatusCodes.Status409Conflict),
         SaveError.InvalidDepartment => TypedResults.Problem(
             "Choose an existing, active department.",

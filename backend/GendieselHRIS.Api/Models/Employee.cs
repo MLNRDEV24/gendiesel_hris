@@ -16,4 +16,6 @@ public class Employee : BaseEntity
     /// <summary>The employee's sign-in account, if any.</summary>
     public Guid? UserId { get; set; }
     public ApplicationUser? User { get; set; }
+    /// <summary>True when the employee has an account. The database works it out from UserId.</summary>
+    public bool WithAccount { get; private set; }
 }

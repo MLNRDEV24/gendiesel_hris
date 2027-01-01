@@ -4,6 +4,7 @@ using GendieselHRIS.Api.Common.Auth;
 using GendieselHRIS.Api.Common.Persistence;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
 
 namespace GendieselHRIS.Api.Features.Employees;
 
@@ -35,7 +36,14 @@ public class UpdateEmployeeHandler(AppDbContext db) : IRequestHandler<UpdateEmpl
 
         command.Request.ApplyTo(employee);
         employee.IsActive = command.Request.IsActive!.Value;
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsDuplicateEmail())
+        {
+            return new(null, SaveError.DuplicateEmail);
+        }
 
         return new(await db.GetResponseAsync(employee.Id, cancellationToken));
     }

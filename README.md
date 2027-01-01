@@ -70,7 +70,8 @@ npm run dev --prefix frontend
 ```
 
 Open http://localhost:5173 and sign in as `admin@gendiesel.local` with your `Seed:AdminPassword`.
-In Development the API applies migrations and seeds the roles and admin account on startup.
+In Development the API applies migrations and seeds the roles and admin account on startup. Set
+`Seed:EmployeeEmail` and `Seed:EmployeePassword` as well to get an account with the Employee role.
 
 ## Endpoints
 

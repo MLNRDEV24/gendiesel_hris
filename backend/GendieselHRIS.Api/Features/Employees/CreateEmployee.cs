@@ -6,6 +6,7 @@ using GendieselHRIS.Api.Models;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace GendieselHRIS.Api.Features.Employees;
 
@@ -59,7 +60,14 @@ public class CreateEmployeeHandler(AppDbContext db, UserManager<ApplicationUser>
         var employee = new Employee();
         request.ApplyTo(employee);
         db.Employees.Add(employee);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsDuplicateEmail())
+        {
+            return new(null, SaveError.DuplicateEmail);
+        }
 
         if (request.Account is { RoleId: { } roleId } account)
         {

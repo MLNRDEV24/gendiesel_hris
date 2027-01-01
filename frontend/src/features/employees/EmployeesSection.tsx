@@ -38,6 +38,10 @@ export function EmployeesSection({ isAdmin }: { isAdmin: boolean }) {
       ),
     },
     {
+      header: 'With account',
+      cell: (e) => <Badge tone={e.withAccount ? 'success' : 'neutral'}>{e.withAccount ? 'True' : 'False'}</Badge>,
+    },
+    {
       header: 'Account',
       cell: (e) => e.userId
         ? <Badge tone="success">Linked</Badge>

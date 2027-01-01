@@ -18,11 +18,12 @@ public record EmployeeResponse(
     bool IsActive,
     DateTime DateCreated,
     DateTime? DateUpdated,
-    Guid? UserId)
+    Guid? UserId,
+    bool WithAccount)
 {
     public static readonly Expression<Func<Employee, EmployeeResponse>> Projection =
         e => new(e.Id, e.EmployeeNumber, e.FirstName, e.LastName, e.Email, e.PhoneNumber,
             e.HireDate,
             e.DepartmentId, e.Department.Name, e.PositionId, e.Position.Name, e.IsActive, e.DateCreated, e.DateUpdated,
-            e.UserId);
+            e.UserId, e.WithAccount);
 }
