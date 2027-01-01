@@ -43,22 +43,48 @@ jobs:
       - run: npm run build
 
   container:
-    name: Build and start container
+    name: Test the container with PostgreSQL
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Throwaway values for a database that only exists during this job.
+      SMOKE_ADMIN_EMAIL: admin@gendiesel.local
+      SMOKE_ADMIN_PASSWORD: Ci-only-Passw0rd!
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
       - run: docker build -t gendiesel-hris .
-      - name: Check the container serves the app
-        # No database here, so only the routes that do not need one are checked.
+      - name: Start the app
         run: |
-          docker run -d --name app -p 10000:10000 -e Jwt__Key="$(openssl rand -hex 32)" gendiesel-hris
-          for i in $(seq 1 30); do
+          docker run -d --name app --network host \
+            -e Jwt__Key="$(openssl rand -hex 32)" \
+            -e ConnectionStrings__DefaultConnection="postgresql://postgres:ci-only-password@localhost:5432/gendiesel_hris" \
+            -e Database__MigrateOnStartup=true \
+            -e Seed__AdminEmail="$SMOKE_ADMIN_EMAIL" \
+            -e Seed__AdminPassword="$SMOKE_ADMIN_PASSWORD" \
+            gendiesel-hris
+          for i in $(seq 1 45); do
             curl --silent --fail http://localhost:10000/health && break
             sleep 2
           done
           curl --fail --show-error http://localhost:10000/health
+      - name: Run the end-to-end test
+        run: node tests/smoke.mjs
+      - name: Check the web app is served
+        run: |
           curl --silent --fail http://localhost:10000/employees | grep -q "Gendiesel HRIS"
-          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:10000/api/auth/me)" = 401
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:10000/api/missing)" = 404
       - name: Show container logs on failure
         if: failure()

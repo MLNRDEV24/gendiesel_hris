@@ -2,7 +2,6 @@ using GendieselHRIS.Api.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace GendieselHRIS.Api.Common.Persistence;
 
@@ -18,6 +17,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     {
         base.OnModelCreating(builder);
 
+        // PostgreSQL compares text case-sensitively. These columns must treat "HR" and "hr" as the same.
+        const string ignoreCase = "ignore_case";
+        builder.HasCollation(ignoreCase, locale: "und-u-ks-level2", provider: "icu", deterministic: false);
+
         builder.Entity<ApplicationUser>(user =>
         {
             user.Property(u => u.FirstName).HasMaxLength(100).IsRequired();
@@ -26,14 +29,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
         builder.Entity<Department>(department =>
         {
-            department.Property(d => d.Name).HasMaxLength(100).IsRequired();
+            department.Property(d => d.Name).HasMaxLength(100).IsRequired().UseCollation(ignoreCase);
             department.Property(d => d.Description).HasMaxLength(500);
             department.HasIndex(d => d.Name).IsUnique();
         });
 
         builder.Entity<Position>(position =>
         {
-            position.Property(p => p.Name).HasMaxLength(100).IsRequired();
+            position.Property(p => p.Name).HasMaxLength(100).IsRequired().UseCollation(ignoreCase);
             position.Property(p => p.Description).HasMaxLength(500);
             position.HasIndex(p => p.Name).IsUnique();
         });
@@ -48,10 +51,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
         builder.Entity<Employee>(employee =>
         {
-            employee.Property(e => e.EmployeeNumber).HasMaxLength(20).IsRequired();
+            employee.Property(e => e.EmployeeNumber).HasMaxLength(20).IsRequired().UseCollation(ignoreCase);
             employee.Property(e => e.FirstName).HasMaxLength(100).IsRequired();
             employee.Property(e => e.LastName).HasMaxLength(100).IsRequired();
-            employee.Property(e => e.Email).HasMaxLength(256).IsRequired();
+            employee.Property(e => e.Email).HasMaxLength(256).IsRequired().UseCollation(ignoreCase);
             employee.HasIndex(e => e.EmployeeNumber).IsUnique();
             employee.HasIndex(e => e.Email).IsUnique();
             employee.HasOne(e => e.Department)
@@ -63,12 +66,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 .HasForeignKey(e => e.PositionId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
-    }
-
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
-    {
-        base.ConfigureConventions(configurationBuilder);
-        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -100,9 +97,4 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             }
         }
     }
-
-    // SQL Server datetime2 drops the kind; mark values as UTC so JSON includes the "Z".
-    private sealed class UtcDateTimeConverter() : ValueConverter<DateTime, DateTime>(
-        value => value,
-        value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
 }

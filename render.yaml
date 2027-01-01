@@ -12,7 +12,7 @@ services:
         value: "true"
       - key: Database__MigrateOnStartup
         value: "true"
-      # A SQL Server reachable from the internet. Render does not provide one.
+      # The PostgreSQL URL, for example from Neon. Render asks for it when the Blueprint is created.
       - key: ConnectionStrings__DefaultConnection
         sync: false
       - key: Jwt__Key

@@ -1,6 +1,6 @@
 # Gendiesel HRIS
 
-- **Backend:** ASP.NET Core Web API (.NET 10), Entity Framework Core + SQL Server, ASP.NET Core Identity, JWT, MediatR, SignalR
+- **Backend:** ASP.NET Core Web API (.NET 10), Entity Framework Core + PostgreSQL, ASP.NET Core Identity, JWT, MediatR, SignalR
 - **Frontend:** React + TypeScript (Vite), Preline UI on Tailwind CSS, React Router, Recharts, Lucide icons, axios, TanStack Query, SignalR client
 
 ## Structure (vertical slices)
@@ -32,9 +32,16 @@ In the frontend, a CRUD's create and edit page is a short `CreateView`: list the
 
 ## First-time setup
 
-Needs the .NET 10 SDK or newer, the .NET 10 runtime, Node.js 22.12+ and SQL Server.
+Needs the .NET 10 SDK or newer, the .NET 10 runtime, Node.js 22.12+ and PostgreSQL 15 or newer.
 
-1. Set your SQL Server instance in `backend/GendieselHRIS.Api/appsettings.Development.json`.
+1. Tell the API where PostgreSQL is. This takes either form, and the database is created for you:
+
+   ```powershell
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=gendiesel_hris;Username=postgres;Password=<password>" --project backend/GendieselHRIS.Api
+   ```
+
+   A hosted database URL such as `postgresql://user:password@host/database?sslmode=require` also works.
+   Never put a password in a file in this repository.
 2. Set the development secrets (stored outside the repository):
 
    ```powershell
@@ -94,6 +101,11 @@ the dates are set on save. Deleting a department, employee or manpower form mark
 dotnet ef migrations add <Name> --project backend/GendieselHRIS.Api --output-dir Common/Persistence/Migrations
 ```
 
+## Testing
+
+`tests/smoke.mjs` checks a running app end to end. It needs an empty database and leaves test rows
+behind, so run it only against a throwaway one. The pipeline does this on every push.
+
 ## Deployment
 
 `Dockerfile` builds one image in which the API also serves the React app.
@@ -104,7 +116,7 @@ To connect Render the first time:
 
 1. In Render, create a **Blueprint** from this repository. It reads `render.yaml`.
 2. Enter the values it asks for:
-   - `ConnectionStrings__DefaultConnection`: a SQL Server that Render can reach over the internet.
+   - `ConnectionStrings__DefaultConnection`: your PostgreSQL URL, for example from Neon.
    - `Seed__AdminEmail` and `Seed__AdminPassword`: the first admin. The password needs 8 or more
      characters with upper case, lower case, a digit and a symbol.
 3. Copy the service's **Deploy Hook** URL from its settings.

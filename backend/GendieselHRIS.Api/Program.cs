@@ -16,7 +16,7 @@ builder.Services.AddSingleton<IPaginationService, PaginationService>();
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Program>());
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(PostgresConnection.Normalize(builder.Configuration.GetConnectionString("DefaultConnection"))));
 
 builder.Services
     .AddIdentityCore<ApplicationUser>(options =>
