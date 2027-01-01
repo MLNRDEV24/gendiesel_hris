@@ -1,17 +1,41 @@
-import { Bell, BriefcaseBusiness, Building2, ClipboardList, LayoutDashboard, LogOut, Menu, ShieldCheck, Users, X } from 'lucide-react'
+import { Bell, BriefcaseBusiness, Building2, ClipboardList, LayoutDashboard, LogOut, Menu, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import logo from '../../assets/gendiesel-logo.png'
 import { Badge } from '../../components/Feedback'
 import type { CurrentUser } from '../auth/api'
 
-const links = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, managersOnly: false },
-  { to: '/employees', label: 'Employees', icon: Users, managersOnly: true },
-  { to: '/departments', label: 'Departments', icon: Building2, managersOnly: false },
-  { to: '/positions', label: 'Positions', icon: BriefcaseBusiness, managersOnly: false },
-  { to: '/manpower-forms', label: 'Manpower forms', icon: ClipboardList, managersOnly: true },
-  { to: '/roles', label: 'Roles', icon: ShieldCheck, managersOnly: true, adminOnly: true },
+interface NavItem {
+  to: string
+  label: string
+  icon: LucideIcon
+  managersOnly: boolean
+  adminOnly?: boolean
+}
+
+/** The sidebar, in labelled groups. A group the user can see nothing in is left out. */
+const sections: { label: string; links: NavItem[] }[] = [
+  {
+    label: 'Main',
+    links: [
+      { to: '/', label: 'Dashboard', icon: LayoutDashboard, managersOnly: false },
+    ],
+  },
+  {
+    label: 'HR records',
+    links: [
+      { to: '/employees', label: 'Employees', icon: Users, managersOnly: true },
+      { to: '/departments', label: 'Departments', icon: Building2, managersOnly: false },
+      { to: '/positions', label: 'Positions', icon: BriefcaseBusiness, managersOnly: false },
+      { to: '/manpower-forms', label: 'Manpower forms', icon: ClipboardList, managersOnly: true },
+    ],
+  },
+  {
+    label: 'Administration',
+    links: [
+      { to: '/roles', label: 'Roles', icon: ShieldCheck, managersOnly: true, adminOnly: true },
+    ],
+  },
 ]
 
 interface Props {
@@ -50,20 +74,31 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
             <X className="size-5" />
           </button>
         </div>
-        <nav className="flex flex-col gap-1 p-3" aria-label="Main">
-          {links.filter((link) => (canManage || !link.managersOnly) && (isAdmin || !link.adminOnly)).map(
-            ({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 ${
-                    isActive ? 'bg-gray-100' : 'hover:bg-gray-50'
-                  }`
-                }>
-                <Icon className="size-5 shrink-0 text-gray-500" aria-hidden />
-                {label}
-              </NavLink>
-            ),
-          )}
+        <nav className="flex flex-col gap-4 overflow-y-auto p-3" aria-label="Main">
+          {sections.map((section) => {
+            const visible = section.links.filter(
+              (link) => (canManage || !link.managersOnly) && (isAdmin || !link.adminOnly))
+            if (visible.length === 0) return null
+
+            return (
+              <div key={section.label} role="group" aria-label={section.label} className="flex flex-col gap-1">
+                <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                  {section.label}
+                </p>
+                {visible.map(({ to, label, icon: Icon }) => (
+                  <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 ${
+                        isActive ? 'bg-gray-100' : 'hover:bg-gray-50'
+                      }`
+                    }>
+                    <Icon className="size-5 shrink-0 text-gray-500" aria-hidden />
+                    {label}
+                  </NavLink>
+                ))}
+              </div>
+            )
+          })}
         </nav>
         <hr className="mt-auto border-card-line" />
         <div className="p-3">
