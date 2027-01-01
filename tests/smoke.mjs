@@ -136,6 +136,22 @@ check('their open session is refused', (await call('/api/auth/me', { token: empl
 await send('PUT', `/api/employees/${holder.id}`, token, { ...holderInput, email: 'smoke.moved@gendiesel.local', isActive: true })
 check('restored employee can sign in', (await signIn()).status === 200)
 
+// An account can be made while adding the employee.
+const together = (employeeNumber, address, extra) => ({ ...hire(employeeNumber, 'Jo', 'Li', address), ...extra })
+const hrPassword = `Aa1!${randomBytes(8).toString('hex')}`
+check('one-letter first name is 400', (await send('POST', '/api/employees', token, { ...together('SMOKE-N1', 'n1@gendiesel.local'), firstName: 'J' })).status === 400)
+check('padded one-letter last name is 400', (await send('POST', '/api/employees', token, { ...together('SMOKE-N2', 'n2@gendiesel.local'), lastName: ' L ' })).status === 400)
+const weak = together('SMOKE-H', 'smoke.hr@gendiesel.local', { account: { password: 'abc', roleId: roleId('HR') } })
+check('weak password refuses the new employee (400)', (await send('POST', '/api/employees', token, weak)).status === 400)
+check('account without a role is 400', (await send('POST', '/api/employees', token, { ...weak, account: { password: hrPassword, roleId: null } })).status === 400)
+const withAccount = await send('POST', '/api/employees', token, { ...weak, account: { password: hrPassword, roleId: roleId('HR') } })
+check('employee and account are created together (201)', withAccount.status === 201 && guid.test((await withAccount.json()).userId))
+const hr = await (await call('/api/auth/login', { body: { email: weak.email, password: hrPassword } })).json()
+check('the new account can sign in', typeof hr.token === 'string')
+check('HR cannot hand out accounts (403)', (await send('POST', '/api/employees', hr.token, together('SMOKE-H2', 'h2@gendiesel.local', { account: { password: hrPassword, roleId: roleId('Admin') } }))).status === 403)
+check('HR can still add an employee (201)', (await send('POST', '/api/employees', hr.token, together('SMOKE-H3', 'h3@gendiesel.local'))).status === 201)
+check('existing account email is 409 when adding', (await send('POST', '/api/employees', token, together('SMOKE-X', email, { account: { password: hrPassword, roleId: roleId('HR') } }))).status === 409)
+
 // An existing account with the employee's email is linked, not replaced.
 const adminRecord = await (await send('POST', '/api/employees', token, hire('SMOKE-ADM', 'System', 'Admin', email))).json()
 const link = await send('POST', `/api/employees/${adminRecord.id}/account`, token, { password: 'Ignored-1!', roleId: roleId('Employee') })

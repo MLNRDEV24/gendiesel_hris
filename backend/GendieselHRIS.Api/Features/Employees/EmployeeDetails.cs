@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using GendieselHRIS.Api.Common.Persistence;
+using GendieselHRIS.Api.Common.Validation;
 using GendieselHRIS.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,8 +9,8 @@ namespace GendieselHRIS.Api.Features.Employees;
 /// <summary>The fields a caller can set, shared by create and update.</summary>
 public record EmployeeDetails(
     [Required, MaxLength(20)] string EmployeeNumber,
-    [Required, MaxLength(100)] string FirstName,
-    [Required, MaxLength(100)] string LastName,
+    [Required, TrimmedMinLength(2), MaxLength(100)] string FirstName,
+    [Required, TrimmedMinLength(2), MaxLength(100)] string LastName,
     [Required, EmailAddress, MaxLength(256)] string Email,
     [Required] DateOnly? HireDate,
     [Required] Guid? DepartmentId,

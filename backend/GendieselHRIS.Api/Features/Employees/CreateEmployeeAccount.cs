@@ -65,7 +65,10 @@ public class CreateEmployeeAccountHandler(
             LastName = employee.LastName
         };
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // Creating an employee with an account already has a transaction open; use that one.
+        await using var transaction = db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
 
         var created = await users.CreateAsync(user, request.Password);
         if (created.Succeeded)
@@ -76,7 +79,8 @@ public class CreateEmployeeAccountHandler(
 
         employee.UserId = user.Id;
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (transaction is not null)
+            await transaction.CommitAsync(cancellationToken);
 
         await publisher.Publish(
             new UserRegistered(user.Id, $"{user.FirstName} {user.LastName}", role.Name!), cancellationToken);

@@ -13,6 +13,7 @@ export interface InputField<TName extends string = string> {
   label?: string
   type?: 'text' | 'email' | 'date' | 'number' | 'password' | 'textarea' | 'select'
   required?: boolean
+  minLength?: number
   maxLength?: number
   /** Choices for a `select`. */
   options?: { value: string; label: string }[]
@@ -34,10 +35,13 @@ export interface FormBuilderProps<TName extends string> {
 function schemaFor(fields: InputField[]) {
   return z.object(
     Object.fromEntries(
-      fields.map(({ name, label = name, type, required, maxLength }) => {
+      fields.map(({ name, label = name, type, required, minLength, maxLength }) => {
         // A password is sent exactly as typed, which is how the sign-in form sends it.
         let rule = type === 'password' ? z.string() : z.string().trim()
         if (required) rule = rule.min(1, `${label} is required.`)
+        if (minLength) {
+          rule = rule.refine((v) => v === '' || v.length >= minLength, `${label} needs at least ${minLength} characters.`)
+        }
         if (maxLength) rule = rule.max(maxLength, `${label} can be at most ${maxLength} characters.`)
         if (type === 'email') {
           rule = rule.refine((v) => v === '' || z.email().safeParse(v).success, 'Enter a valid email address.')
@@ -63,7 +67,7 @@ function Control({ field, registration, error }: ControlProps) {
   if (type === 'select') {
     return (
       <SelectField {...shared}>
-        <option value="" disabled>Choose…</option>
+        <option value="" disabled={required}>{required ? 'Choose…' : 'None'}</option>
         {options.map((option) => (
           <option key={option.value} value={option.value}>{option.label}</option>
         ))}

@@ -17,7 +17,8 @@ const topics: { title: string; icon: LucideIcon; managersOnly: boolean; steps: s
     icon: UserPlus,
     managersOnly: true,
     steps: [
-      'An admin opens Employees and chooses Create in the Account column.',
+      'An admin can pick an account role and password while adding the employee.',
+      'For an existing employee, choose Create in the Account column of the Employees list.',
       'Set a password and a role. The employee signs in with the email on their record.',
     ],
   },

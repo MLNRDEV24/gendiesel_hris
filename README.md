@@ -101,8 +101,8 @@ dotnet ef migrations add <Name> --project backend/GendieselHRIS.Api --output-dir
 
 ## Accounts and roles
 
-An account belongs to one employee, and an employee has at most one. An admin creates it from the
-Employees list. If an account with the employee's email already exists, it is linked instead. A
+An account belongs to one employee, and an employee has at most one. An admin creates it while adding the
+employee, or later from the Employees list. If an account with the employee's email already exists, it is linked instead. A
 deactivated employee cannot sign in, unless they are an admin.
 
 The built-in roles `Admin`, `HR` and `Employee` decide what people can do. Other roles can be added

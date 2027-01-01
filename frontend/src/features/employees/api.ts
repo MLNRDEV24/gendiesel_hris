@@ -12,6 +12,8 @@ export interface EmployeeInput {
   departmentId: string
   positionId: string
   isActive: boolean
+  /** Only when creating: the sign-in account to make along with the employee. */
+  account?: { password: string; roleId: string | null }
 }
 
 export interface Employee extends EmployeeInput {

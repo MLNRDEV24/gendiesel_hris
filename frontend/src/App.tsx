@@ -46,8 +46,8 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
               <Route path="positions/new" element={<PositionCreateView />} />
               <Route path="positions/:id/edit" element={<PositionCreateView />} />
               <Route path="employees" element={<EmployeesSection isAdmin={isAdmin} />} />
-              <Route path="employees/new" element={<EmployeeCreateView />} />
-              <Route path="employees/:id/edit" element={<EmployeeCreateView />} />
+              <Route path="employees/new" element={<EmployeeCreateView isAdmin={isAdmin} />} />
+              <Route path="employees/:id/edit" element={<EmployeeCreateView isAdmin={isAdmin} />} />
               <Route path="manpower-forms" element={<ManpowerFormsSection />} />
               <Route path="manpower-forms/new" element={<ManpowerFormCreateView />} />
               <Route path="manpower-forms/:id/edit" element={<ManpowerFormCreateView />} />
