@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GendieselHRIS.Api.Features.ManpowerForms;
 
-public record GetManpowerFormsQuery(bool IncludeInactive, int Page, int PageSize)
+public record GetManpowerFormsQuery(bool IncludeInactive, string? Search, int Page, int RowsPerPage)
     : IRequest<PagedResult<ManpowerFormResponse>>;
 
 public class GetManpowerFormsHandler(AppDbContext db, IPaginationService pagination)
@@ -19,10 +19,16 @@ public class GetManpowerFormsHandler(AppDbContext db, IPaginationService paginat
     {
         var query = db.ManpowerForms.AsNoTracking()
             .Where(f => request.IncludeInactive || f.IsActive)
-            .OrderByDescending(f => f.DateCreated).ThenBy(f => f.Id)
-            .Select(ManpowerFormResponse.Projection);
+            .OrderByDescending(f => f.DateCreated).ThenBy(f => f.Id);
 
-        return pagination.PaginateAsync(query, request.Page, request.PageSize, cancellationToken);
+        return pagination.PaginateAsync(
+            query,
+            ManpowerFormResponse.Projection,
+            [
+                f => f.JobTitle,
+                f => f.Description
+            ],
+            request.Search, request.Page, request.RowsPerPage, cancellationToken);
     }
 }
 
@@ -34,8 +40,9 @@ public class GetManpowerFormsEndpoint : IEndpoint
                 ISender sender,
                 CancellationToken ct,
                 bool includeInactive = false,
+                string? search = null,
                 int page = 1,
-                int pageSize = PaginationService.DefaultPageSize) =>
-                TypedResults.Ok(await sender.Send(new GetManpowerFormsQuery(includeInactive, page, pageSize), ct)))
+                int rowsPerPage = PaginationService.DefaultRowsPerPage) =>
+                TypedResults.Ok(await sender.Send(new GetManpowerFormsQuery(includeInactive, search, page, rowsPerPage), ct)))
             .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.HR));
 }

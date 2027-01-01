@@ -1,28 +1,14 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
-import { Card } from '../../components/Card'
-import { DataTable, type Column } from '../../components/DataTable'
-import { Alert, Badge, Spinner } from '../../components/Feedback'
-import { ListActions } from '../../components/ListActions'
-import { Pagination } from '../../components/Pagination'
+import { Link, useNavigate } from 'react-router'
+import { DataList } from '../../components/DataList'
+import type { Column } from '../../components/DataTable'
+import { Badge } from '../../components/Feedback'
 import { RowActions } from '../../components/RowActions'
-import { errorMessage } from '../../helpers/errorMessage'
 import { employeeHooks, type Employee } from './api'
 
-const PAGE_SIZE = 10
-
-export function EmployeesSection() {
-  const [page, setPage] = useState(1)
-  const [showInactive, setShowInactive] = useState(false)
+export function EmployeesSection({ isAdmin }: { isAdmin: boolean }) {
   const navigate = useNavigate()
-
-  const list = employeeHooks.usePage({ page, pageSize: PAGE_SIZE, includeInactive: showInactive })
   const update = employeeHooks.useUpdate()
   const remove = employeeHooks.useRemove()
-
-  // Deactivating the last row of the last page would otherwise leave an empty page.
-  const totalPages = Math.max(list.data?.totalPages ?? 1, 1)
-  if (list.data && !list.isPlaceholderData && page > totalPages) setPage(totalPages)
 
   const resetErrors = () => {
     update.reset()
@@ -35,6 +21,14 @@ export function EmployeesSection() {
     { header: 'Department', cell: (e) => e.departmentName, wrap: true },
     { header: 'Position', cell: (e) => e.positionName, wrap: true },
     { header: 'Hired', cell: (e) => e.hireDate },
+    {
+      header: 'Account',
+      cell: (e) => e.userId
+        ? <Badge tone="success">Linked</Badge>
+        : isAdmin && e.isActive
+          ? <Link to={`/employees/${e.id}/account`} className="text-primary hover:underline">Create</Link>
+          : <Badge tone="neutral">None</Badge>,
+    },
     {
       header: 'Status',
       cell: (e) => <Badge tone={e.isActive ? 'success' : 'neutral'}>{e.isActive ? 'Active' : 'Inactive'}</Badge>,
@@ -52,30 +46,15 @@ export function EmployeesSection() {
     },
   ]
 
-  const error = update.error ?? remove.error ?? list.error
-
   return (
-    <Card
+    <DataList
       title="Employees"
-      actions={
-        <ListActions
-          showInactive={showInactive}
-          onShowInactive={(value) => { setShowInactive(value); setPage(1) }}
-          add={{ label: 'Add employee', to: '/employees/new' }}
-        />
-      }
-    >
-      {error && <Alert>{errorMessage(error)}</Alert>}
-
-      {list.isPending ? (
-        <Spinner label="Loading…" />
-      ) : (
-        <DataTable columns={columns} rows={list.data?.items ?? []} rowKey={(e) => e.id}
-          emptyText="No employees yet." />
-      )}
-
-      <Pagination label="Employees pages" page={page} totalPages={totalPages}
-        totalCount={list.data?.totalCount ?? 0} onChange={setPage} />
-    </Card>
+      hooks={employeeHooks}
+      columns={columns}
+      rowKey={(e) => e.id}
+      emptyText="No employees yet."
+      add={{ label: 'Add employee', to: '/employees/new' }}
+      error={update.error ?? remove.error}
+    />
   )
 }

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GendieselHRIS.Api.Features.Departments;
 
-public record GetDepartmentsQuery(bool IncludeInactive, int Page, int PageSize)
+public record GetDepartmentsQuery(bool IncludeInactive, string? Search, int Page, int RowsPerPage)
     : IRequest<PagedResult<DepartmentResponse>>;
 
 public class GetDepartmentsHandler(AppDbContext db, IPaginationService pagination)
@@ -18,10 +18,16 @@ public class GetDepartmentsHandler(AppDbContext db, IPaginationService paginatio
     {
         var query = db.Departments.AsNoTracking()
             .Where(d => request.IncludeInactive || d.IsActive)
-            .OrderBy(d => d.Name)
-            .Select(DepartmentResponse.Projection);
+            .OrderBy(d => d.Name);
 
-        return pagination.PaginateAsync(query, request.Page, request.PageSize, cancellationToken);
+        return pagination.PaginateAsync(
+            query,
+            DepartmentResponse.Projection,
+            [
+                d => d.Name,
+                d => d.Description
+            ],
+            request.Search, request.Page, request.RowsPerPage, cancellationToken);
     }
 }
 
@@ -33,8 +39,9 @@ public class GetDepartmentsEndpoint : IEndpoint
                 ISender sender,
                 CancellationToken ct,
                 bool includeInactive = false,
+                string? search = null,
                 int page = 1,
-                int pageSize = PaginationService.DefaultPageSize) =>
-                TypedResults.Ok(await sender.Send(new GetDepartmentsQuery(includeInactive, page, pageSize), ct)))
+                int rowsPerPage = PaginationService.DefaultRowsPerPage) =>
+                TypedResults.Ok(await sender.Send(new GetDepartmentsQuery(includeInactive, search, page, rowsPerPage), ct)))
             .RequireAuthorization();
 }

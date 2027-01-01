@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GendieselHRIS.Api.Features.Employees;
 
-public record GetEmployeesQuery(bool IncludeInactive, int Page, int PageSize)
+public record GetEmployeesQuery(bool IncludeInactive, string? Search, int Page, int RowsPerPage)
     : IRequest<PagedResult<EmployeeResponse>>;
 
 public class GetEmployeesHandler(AppDbContext db, IPaginationService pagination)
@@ -18,10 +18,20 @@ public class GetEmployeesHandler(AppDbContext db, IPaginationService pagination)
     {
         var query = db.Employees.AsNoTracking()
             .Where(e => request.IncludeInactive || e.IsActive)
-            .OrderBy(e => e.LastName).ThenBy(e => e.FirstName).ThenBy(e => e.EmployeeNumber)
-            .Select(EmployeeResponse.Projection);
+            .OrderBy(e => e.LastName).ThenBy(e => e.FirstName).ThenBy(e => e.EmployeeNumber);
 
-        return pagination.PaginateAsync(query, request.Page, request.PageSize, cancellationToken);
+        return pagination.PaginateAsync(
+            query,
+            EmployeeResponse.Projection,
+            [
+                e => e.EmployeeNumber,
+                e => e.FirstName + " " + e.LastName,
+                e => e.LastName + ", " + e.FirstName,
+                e => e.Email,
+                e => e.Department.Name,
+                e => e.Position.Name
+            ],
+            request.Search, request.Page, request.RowsPerPage, cancellationToken);
     }
 }
 
@@ -33,8 +43,9 @@ public class GetEmployeesEndpoint : IEndpoint
                 ISender sender,
                 CancellationToken ct,
                 bool includeInactive = false,
+                string? search = null,
                 int page = 1,
-                int pageSize = PaginationService.DefaultPageSize) =>
-                TypedResults.Ok(await sender.Send(new GetEmployeesQuery(includeInactive, page, pageSize), ct)))
+                int rowsPerPage = PaginationService.DefaultRowsPerPage) =>
+                TypedResults.Ok(await sender.Send(new GetEmployeesQuery(includeInactive, search, page, rowsPerPage), ct)))
             .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.HR));
 }

@@ -1,15 +1,9 @@
-import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Card } from '../../components/Card'
-import { DataTable, type Column } from '../../components/DataTable'
-import { Alert, Badge, Spinner, type Tone } from '../../components/Feedback'
-import { ListActions } from '../../components/ListActions'
-import { Pagination } from '../../components/Pagination'
+import { DataList } from '../../components/DataList'
+import type { Column } from '../../components/DataTable'
+import { Badge, type Tone } from '../../components/Feedback'
 import { RowActions } from '../../components/RowActions'
-import { errorMessage } from '../../helpers/errorMessage'
 import { manpowerFormHooks, type ManpowerForm, type ManpowerFormStatus } from './api'
-
-const PAGE_SIZE = 10
 
 const statusTones: Record<ManpowerFormStatus, Tone> = {
   Pending: 'warning',
@@ -18,17 +12,9 @@ const statusTones: Record<ManpowerFormStatus, Tone> = {
 }
 
 export function ManpowerFormsSection() {
-  const [page, setPage] = useState(1)
-  const [showInactive, setShowInactive] = useState(false)
   const navigate = useNavigate()
-
-  const list = manpowerFormHooks.usePage({ page, pageSize: PAGE_SIZE, includeInactive: showInactive })
   const update = manpowerFormHooks.useUpdate()
   const remove = manpowerFormHooks.useRemove()
-
-  // Deactivating the last row of the last page would otherwise leave an empty page.
-  const totalPages = Math.max(list.data?.totalPages ?? 1, 1)
-  if (list.data && !list.isPlaceholderData && page > totalPages) setPage(totalPages)
 
   const resetErrors = () => {
     update.reset()
@@ -57,30 +43,15 @@ export function ManpowerFormsSection() {
     },
   ]
 
-  const error = update.error ?? remove.error ?? list.error
-
   return (
-    <Card
+    <DataList
       title="Manpower forms"
-      actions={
-        <ListActions
-          showInactive={showInactive}
-          onShowInactive={(value) => { setShowInactive(value); setPage(1) }}
-          add={{ label: 'Add form', to: '/manpower-forms/new' }}
-        />
-      }
-    >
-      {error && <Alert>{errorMessage(error)}</Alert>}
-
-      {list.isPending ? (
-        <Spinner label="Loading…" />
-      ) : (
-        <DataTable columns={columns} rows={list.data?.items ?? []} rowKey={(f) => f.id}
-          emptyText="No manpower forms yet." />
-      )}
-
-      <Pagination label="Manpower form pages" page={page} totalPages={totalPages}
-        totalCount={list.data?.totalCount ?? 0} onChange={setPage} />
-    </Card>
+      hooks={manpowerFormHooks}
+      columns={columns}
+      rowKey={(f) => f.id}
+      emptyText="No manpower forms yet."
+      add={{ label: 'Add form', to: '/manpower-forms/new' }}
+      error={update.error ?? remove.error}
+    />
   )
 }

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GendieselHRIS.Api.Features.Positions;
 
-public record GetPositionsQuery(bool IncludeInactive, int Page, int PageSize)
+public record GetPositionsQuery(bool IncludeInactive, string? Search, int Page, int RowsPerPage)
     : IRequest<PagedResult<PositionResponse>>;
 
 public class GetPositionsHandler(AppDbContext db, IPaginationService pagination)
@@ -18,10 +18,16 @@ public class GetPositionsHandler(AppDbContext db, IPaginationService pagination)
     {
         var query = db.Positions.AsNoTracking()
             .Where(d => request.IncludeInactive || d.IsActive)
-            .OrderBy(d => d.Name)
-            .Select(PositionResponse.Projection);
+            .OrderBy(d => d.Name);
 
-        return pagination.PaginateAsync(query, request.Page, request.PageSize, cancellationToken);
+        return pagination.PaginateAsync(
+            query,
+            PositionResponse.Projection,
+            [
+                p => p.Name,
+                p => p.Description
+            ],
+            request.Search, request.Page, request.RowsPerPage, cancellationToken);
     }
 }
 
@@ -33,8 +39,9 @@ public class GetPositionsEndpoint : IEndpoint
                 ISender sender,
                 CancellationToken ct,
                 bool includeInactive = false,
+                string? search = null,
                 int page = 1,
-                int pageSize = PaginationService.DefaultPageSize) =>
-                TypedResults.Ok(await sender.Send(new GetPositionsQuery(includeInactive, page, pageSize), ct)))
+                int rowsPerPage = PaginationService.DefaultRowsPerPage) =>
+                TypedResults.Ok(await sender.Send(new GetPositionsQuery(includeInactive, search, page, rowsPerPage), ct)))
             .RequireAuthorization();
 }

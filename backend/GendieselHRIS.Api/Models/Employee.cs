@@ -1,6 +1,6 @@
 namespace GendieselHRIS.Api.Models;
 
-/// <summary>An HR record. Separate from ApplicationUser: not every employee needs a login.</summary>
+/// <summary>An HR record. Separate from ApplicationUser: not every employee needs a login, and one who does has exactly one.</summary>
 public class Employee : BaseEntity
 {
     public string EmployeeNumber { get; set; } = string.Empty;
@@ -12,4 +12,7 @@ public class Employee : BaseEntity
     public Department Department { get; set; } = null!;
     public Guid PositionId { get; set; }
     public Position Position { get; set; } = null!;
+    /// <summary>The employee's sign-in account, if any.</summary>
+    public Guid? UserId { get; set; }
+    public ApplicationUser? User { get; set; }
 }

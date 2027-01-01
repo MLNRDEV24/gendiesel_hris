@@ -3,14 +3,16 @@ import { api } from './apiClient'
 export interface PagedResult<T> {
   items: T[]
   page: number
-  pageSize: number
+  rowsPerPage: number
   totalCount: number
   totalPages: number
 }
 
 export interface PageParams {
   page: number
-  pageSize: number
+  rowsPerPage: number
+  /** Only records containing this text. */
+  search?: string
   /** Extra query-string filters for the resource. */
   [filter: string]: string | number | boolean | undefined
 }

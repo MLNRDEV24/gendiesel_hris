@@ -8,6 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// On a developer's PC, the .env file in the repository root (ignored by git) wins over other settings.
+if (builder.Environment.IsDevelopment())
+    builder.Configuration.AddDotEnv(Path.Combine(builder.Environment.ContentRootPath, "..", "..", ".env"));
+
 builder.Services.AddOpenApi();
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
@@ -25,7 +29,7 @@ builder.Services
         options.Password.RequiredLength = 8;
         options.Lockout.MaxFailedAccessAttempts = 5;
     })
-    .AddRoles<IdentityRole<Guid>>()
+    .AddRoles<ApplicationRole>()
     .AddEntityFrameworkStores<AppDbContext>();
 
 builder.Services.AddJwtAuth();

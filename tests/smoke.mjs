@@ -47,15 +47,6 @@ const received = new Promise((resolve) => {
 await connection.start()
 check('SignalR connects with JWT', connection.state === 'Connected')
 
-const testUser = { email: 'smoke.test@gendiesel.local', password: `Aa1!${randomBytes(8).toString('hex')}`, firstName: 'Smoke', lastName: 'Test', role: 'Employee' }
-const registered = await call('/api/auth/register', { token, body: testUser })
-check('admin registers an employee (201)', registered.status === 201)
-check('MediatR event reaches SignalR client', (await received) === 'Smoke Test was added as Employee.')
-await connection.stop()
-
-const employee = await (await call('/api/auth/login', { body: { email: testUser.email, password: testUser.password } })).json()
-check('employee cannot register users (403)', (await call('/api/auth/register', { token: employee.token, body: testUser })).status === 403)
-
 const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const send = (method, path, token, body) =>
   fetch(base + path, {
@@ -65,7 +56,6 @@ const send = (method, path, token, body) =>
   })
 
 check('user id is a GUID', guid.test(me.id))
-check('invalid register body is 400', (await send('POST', '/api/auth/register', token, { ...testUser, email: 'bad' })).status === 400)
 
 const names = ['Smoke A', 'Smoke B', 'Smoke C']
 const made = []
@@ -78,10 +68,17 @@ check('duplicate name in another case is 409', (await send('POST', '/api/departm
 check('blank name is 400', (await send('POST', '/api/departments', token, { name: '  ' })).status === 400)
 check('get by id is 200', (await send('GET', `/api/departments/${first.id}`, token)).status === 200)
 
-const page2 = await (await send('GET', '/api/departments?page=2&pageSize=2', token)).json()
+const page2 = await (await send('GET', '/api/departments?page=2&rowsPerPage=2', token)).json()
 check('page 2 of 2 holds one item', page2.totalCount === 3 && page2.totalPages === 2 && page2.items.length === 1 && page2.items[0].name === 'Smoke C')
-const clamped = await (await send('GET', '/api/departments?page=0&pageSize=9999', token)).json()
-check('page and pageSize are clamped', clamped.page === 1 && clamped.pageSize === 100)
+const clamped = await (await send('GET', '/api/departments?page=0&rowsPerPage=9999', token)).json()
+check('page and rows per page are clamped', clamped.page === 1 && clamped.rowsPerPage === 100)
+
+const find = async (path, search) =>
+  (await (await send('GET', `${path}?search=${encodeURIComponent(search)}`, token)).json())
+check('search ignores case and matches part of a name', (await find('/api/departments', 'OKE b')).items.map((d) => d.name).join() === 'Smoke B')
+check('search reads the description too', (await find('/api/departments', 'smok')).totalCount === 3)
+check('a wildcard in the search is plain text', (await find('/api/departments', '%')).totalCount === 0)
+check('blank search returns everything', (await find('/api/departments', '  ')).totalCount === 3)
 
 const updated = await (await send('PUT', `/api/departments/${first.id}`, token, { name: 'Smoke A2', description: null, isActive: true })).json()
 check('update sets dateUpdated, keeps dateCreated', updated.name === 'Smoke A2' && updated.dateUpdated !== null && updated.dateCreated.slice(0, 23) === first.dateCreated.slice(0, 23))
@@ -90,6 +87,62 @@ check('delete is 204', (await send('DELETE', `/api/departments/${first.id}`, tok
 const active = await (await send('GET', '/api/departments', token)).json()
 const all = await (await send('GET', '/api/departments?includeInactive=true', token)).json()
 check('deleted department is only inactive', active.totalCount === 2 && all.totalCount === 3)
+// Roles
+const roleList = await (await send('GET', '/api/roles', token)).json()
+check('three built-in roles', roleList.totalCount === 3 && roleList.items.every((r) => r.isBuiltIn && guid.test(r.id)))
+const roleId = (name) => roleList.items.find((r) => r.name === name).id
+const madeRole = await send('POST', '/api/roles', token, { name: 'Smoke Auditor' })
+check('create role (201)', madeRole.status === 201)
+const auditor = await madeRole.json()
+check('role has GUID and audit fields', guid.test(auditor.id) && auditor.isActive && !auditor.isBuiltIn && auditor.dateCreated.endsWith('Z'))
+check('duplicate role in another case is 409', (await send('POST', '/api/roles', token, { name: 'SMOKE auditor' })).status === 409)
+const renamed = await (await send('PUT', `/api/roles/${auditor.id}`, token, { name: 'Smoke Checker', description: 'x', isActive: true })).json()
+check('update role', renamed.name === 'Smoke Checker' && renamed.dateUpdated !== null)
+check('built-in role cannot be renamed (400)', (await send('PUT', `/api/roles/${roleId('HR')}`, token, { name: 'People', isActive: true })).status === 400)
+check('built-in role cannot be deactivated (400)', (await send('DELETE', `/api/roles/${roleId('Admin')}`, token)).status === 400)
+check('deactivate role (204)', (await send('DELETE', `/api/roles/${auditor.id}`, token)).status === 204)
+
+// One account per employee
+const accountDept = await (await send('POST', '/api/departments', token, { name: 'Smoke Account Dept' })).json()
+const accountPos = await (await send('POST', '/api/positions', token, { name: 'Smoke Account Position' })).json()
+const hire = (employeeNumber, firstName, lastName, address) => ({ employeeNumber, firstName, lastName, email: address, hireDate: '2026-01-15', departmentId: accountDept.id, positionId: accountPos.id })
+const holderInput = hire('SMOKE-A', 'Smoke', 'Test', 'smoke.test@gendiesel.local')
+const holder = await (await send('POST', '/api/employees', token, holderInput)).json()
+check('new employee has no account', holder.userId === null)
+const account = `/api/employees/${holder.id}/account`
+const userPassword = `Aa1!${randomBytes(8).toString('hex')}`
+check('deactivated role cannot be used (400)', (await send('POST', account, token, { password: userPassword, roleId: auditor.id })).status === 400)
+check('weak password is 400', (await send('POST', account, token, { password: 'abc', roleId: roleId('Employee') })).status === 400)
+check('admin creates the account (201)', (await send('POST', account, token, { password: userPassword, roleId: roleId('Employee') })).status === 201)
+check('MediatR event reaches SignalR client', (await received) === 'Smoke Test was added as Employee.')
+await connection.stop()
+check('second account for the employee is 409', (await send('POST', account, token, { password: userPassword, roleId: roleId('Employee') })).status === 409)
+const holderNow = await (await send('GET', `/api/employees/${holder.id}`, token)).json()
+check('employee records the account id', guid.test(holderNow.userId))
+
+const signIn = () => call('/api/auth/login', { body: { email: holderInput.email, password: userPassword } })
+const employee = await (await signIn()).json()
+check('employee role cannot create accounts (403)', (await send('POST', account, employee.token, { password: userPassword, roleId: roleId('Admin') })).status === 403)
+check('employee role cannot read roles (403)', (await send('GET', '/api/roles', employee.token)).status === 403)
+
+// The same account cannot be given to a second employee.
+await send('PUT', `/api/employees/${holder.id}`, token, { ...holderInput, email: 'smoke.moved@gendiesel.local', isActive: true })
+const second = await (await send('POST', '/api/employees', token, hire('SMOKE-B', 'Other', 'Person', holderInput.email))).json()
+check('an account belongs to one employee only (409)', (await send('POST', `/api/employees/${second.id}/account`, token, { roleId: roleId('Employee') })).status === 409)
+
+await send('DELETE', `/api/employees/${holder.id}`, token)
+check('deactivated employee cannot sign in', (await signIn()).status === 401)
+check('their open session is refused', (await call('/api/auth/me', { token: employee.token })).status === 401)
+await send('PUT', `/api/employees/${holder.id}`, token, { ...holderInput, email: 'smoke.moved@gendiesel.local', isActive: true })
+check('restored employee can sign in', (await signIn()).status === 200)
+
+// An existing account with the employee's email is linked, not replaced.
+const adminRecord = await (await send('POST', '/api/employees', token, hire('SMOKE-ADM', 'System', 'Admin', email))).json()
+const link = await send('POST', `/api/employees/${adminRecord.id}/account`, token, { password: 'Ignored-1!', roleId: roleId('Employee') })
+check('existing account is linked (200)', link.status === 200 && (await link.json()).userId === me.id)
+await send('DELETE', `/api/employees/${adminRecord.id}`, token)
+check('admin keeps sign-in with a deactivated record', (await call('/api/auth/login', { body: { email, password } })).status === 200)
+
 check('employee can list (200)', (await send('GET', '/api/departments', employee.token)).status === 200)
 check('employee cannot create (403)', (await send('POST', '/api/departments', employee.token, { name: 'Nope' })).status === 403)
 
@@ -118,6 +171,11 @@ check('update with blank name is 400', (await send('PUT', path, token, { ...pers
 const promoted = await (await send('PUT', path, token, { ...person, positionId: lead.id, isActive: true })).json()
 check('update employee', promoted.positionName === 'Smoke Lead' && promoted.dateUpdated !== null)
 check('get employee by id', (await send('GET', path, token)).status === 200)
+for (const [what, search] of [['number', 'smoke-1'], ['full name', 'smoke person'], ['email', 'PERSON@'], ['position', 'smoke lead'], ['department', 'emp dept']]) {
+  check(`employee search by ${what}`, (await find('/api/employees', search)).items.some((e) => e.id === emp.id))
+}
+check('position search', (await find('/api/positions', 'LEAD')).totalCount === 1)
+check('role search', (await find('/api/roles', 'admi')).items.map((r) => r.name).join() === 'Admin')
 check('deactivate employee (204)', (await send('DELETE', path, token)).status === 204)
 const activeEmps = await (await send('GET', '/api/employees', token)).json()
 const allEmps = await (await send('GET', '/api/employees?includeInactive=true', token)).json()
@@ -139,8 +197,9 @@ check('status survives a reload', (await (await send('GET', formPath, token)).js
 check('unknown status name is 400', (await send('PUT', formPath, token, { ...request, status: 'Nope', isActive: true })).status === 400)
 check('unknown status number is 400', (await send('PUT', formPath, token, { ...request, status: 99, isActive: true })).status === 400)
 check('deactivate manpower form (204)', (await send('DELETE', formPath, token)).status === 204)
-const activeForms = await (await send('GET', '/api/manpower-forms?pageSize=100', token)).json()
-const allForms = await (await send('GET', '/api/manpower-forms?pageSize=100&includeInactive=true', token)).json()
+const activeForms = await (await send('GET', '/api/manpower-forms?rowsPerPage=100', token)).json()
+const allForms = await (await send('GET', '/api/manpower-forms?rowsPerPage=100&includeInactive=true', token)).json()
+check('manpower form search', (await (await send('GET', '/api/manpower-forms?includeInactive=true&search=MECHAN', token)).json()).totalCount === 1)
 check('deactivated form hidden by default', !activeForms.items.some((f) => f.id === form.id) && allForms.items.some((f) => f.id === form.id))
 check('employee role cannot read manpower forms (403)', (await send('GET', '/api/manpower-forms', employee.token)).status === 403)
 

@@ -15,11 +15,11 @@ public static class DbSeeder
 
         await provider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 
-        var roles = provider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var roles = provider.GetRequiredService<RoleManager<ApplicationRole>>();
         foreach (var role in Roles.All)
         {
             if (!await roles.RoleExistsAsync(role))
-                Ensure(await roles.CreateAsync(new IdentityRole<Guid>(role)));
+                Ensure(await roles.CreateAsync(new ApplicationRole { Name = role }));
         }
 
         var config = provider.GetRequiredService<IConfiguration>();

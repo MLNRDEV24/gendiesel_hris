@@ -1,9 +1,4 @@
-import type {
-  InputHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
-} from 'react'
+import type { ComponentPropsWithRef, InputHTMLAttributes, ReactNode } from 'react'
 
 const control =
   'block w-full rounded-lg border-layer-line bg-layer px-3 py-2.5 text-sm text-foreground ' +
@@ -11,37 +6,40 @@ const control =
 
 interface Labelled {
   label: string
+  /** Why the value was rejected, shown under the control. */
+  error?: string
 }
 
-function Field({ label, children }: Labelled & { children: ReactNode }) {
+function Field({ label, error, children }: Labelled & { children: ReactNode }) {
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-medium text-foreground">{label}</span>
       {children}
+      {error && <span role="alert" className="mt-1.5 block text-xs text-destructive">{error}</span>}
     </label>
   )
 }
 
-export function TextField({ label, ...props }: Labelled & InputHTMLAttributes<HTMLInputElement>) {
+export function TextField({ label, error, ...props }: Labelled & ComponentPropsWithRef<'input'>) {
   return (
-    <Field label={label}>
-      <input className={control} {...props} />
+    <Field label={label} error={error}>
+      <input className={control} aria-invalid={error !== undefined} {...props} />
     </Field>
   )
 }
 
-export function TextAreaField({ label, ...props }: Labelled & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function TextAreaField({ label, error, ...props }: Labelled & ComponentPropsWithRef<'textarea'>) {
   return (
-    <Field label={label}>
-      <textarea className={control} rows={1} {...props} />
+    <Field label={label} error={error}>
+      <textarea className={control} rows={1} aria-invalid={error !== undefined} {...props} />
     </Field>
   )
 }
 
-export function SelectField({ label, ...props }: Labelled & SelectHTMLAttributes<HTMLSelectElement>) {
+export function SelectField({ label, error, ...props }: Labelled & ComponentPropsWithRef<'select'>) {
   return (
-    <Field label={label}>
-      <select className={control} {...props} />
+    <Field label={label} error={error}>
+      <select className={control} aria-invalid={error !== undefined} {...props} />
     </Field>
   )
 }

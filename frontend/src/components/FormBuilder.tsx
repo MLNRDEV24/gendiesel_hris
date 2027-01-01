@@ -1,4 +1,6 @@
-import type { FormEvent } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
+import { z } from 'zod'
 import { SelectField, TextAreaField, TextField } from './Fields'
 import { FormActions } from './FormActions'
 
@@ -28,9 +30,33 @@ export interface FormBuilderProps<TName extends string> {
   onCancel?: () => void
 }
 
-function Control({ field }: { field: InputField }) {
+/** The validation rules the field list describes. The server checks everything again. */
+function schemaFor(fields: InputField[]) {
+  return z.object(
+    Object.fromEntries(
+      fields.map(({ name, label = name, type, required, maxLength }) => {
+        // A password is sent exactly as typed, which is how the sign-in form sends it.
+        let rule = type === 'password' ? z.string() : z.string().trim()
+        if (required) rule = rule.min(1, `${label} is required.`)
+        if (maxLength) rule = rule.max(maxLength, `${label} can be at most ${maxLength} characters.`)
+        if (type === 'email') {
+          rule = rule.refine((v) => v === '' || z.email().safeParse(v).success, 'Enter a valid email address.')
+        }
+        return [name, rule]
+      }),
+    ),
+  )
+}
+
+interface ControlProps {
+  field: InputField
+  registration: UseFormRegisterReturn
+  error?: string
+}
+
+function Control({ field, registration, error }: ControlProps) {
   const { name, value, label = name, type = 'text', required, maxLength, options = [] } = field
-  const shared = { name, label, required, defaultValue: value }
+  const shared = { ...registration, label, error, required, defaultValue: value }
 
   if (type === 'textarea') return <TextAreaField {...shared} maxLength={maxLength} rows={4} />
 
@@ -56,21 +82,22 @@ export function FormBuilder<TName extends string>({
   onSubmit,
   onCancel,
 }: FormBuilderProps<TName>) {
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const values = Object.fromEntries(
-      fields.map(({ name }) => [name, String(data.get(name) ?? '').trim()]),
-    ) as FormValues<TName>
-
-    onSubmit(values)
-  }
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<Record<string, string>>({
+    resolver: zodResolver(schemaFor(fields)),
+    defaultValues: Object.fromEntries(fields.map(({ name, value }) => [name, value])),
+  })
 
   return (
-    <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
+    // noValidate: the messages come from zod, not from the browser's pop-ups.
+    <form className="grid gap-4 sm:grid-cols-2" noValidate
+      onSubmit={(event) => void handleSubmit((values) => onSubmit(values as FormValues<TName>))(event)}>
       {fields.map((field) => (
         <div key={field.name} className={field.type === 'textarea' ? 'sm:col-span-2' : undefined}>
-          <Control field={field} />
+          <Control field={field} registration={register(field.name)} error={errors[field.name]?.message} />
         </div>
       ))}
       <div className="sm:col-span-2">

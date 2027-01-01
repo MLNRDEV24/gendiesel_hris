@@ -1,3 +1,4 @@
+import { api } from '../../helpers/apiClient'
 import { createCrudApi } from '../../helpers/crudApi'
 import { createCrudHooks } from '../../helpers/crudHooks'
 
@@ -16,6 +17,8 @@ export interface EmployeeInput {
 export interface Employee extends EmployeeInput {
   id: string
   departmentName: string
+  /** The employee's sign-in account, if any. */
+  userId: string | null
   positionName: string
   dateCreated: string
   dateUpdated: string | null
@@ -24,3 +27,6 @@ export interface Employee extends EmployeeInput {
 export const employeesApi = createCrudApi<Employee, EmployeeInput>('/employees')
 
 export const employeeHooks = createCrudHooks('employees', employeesApi)
+
+export const createAccount = async (employeeId: string, input: { password: string; roleId: string }) =>
+  (await api.post<{ userId: string; linkedExisting: boolean }>(`/employees/${employeeId}/account`, input)).data

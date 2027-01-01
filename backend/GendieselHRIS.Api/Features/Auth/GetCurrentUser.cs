@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using GendieselHRIS.Api.Common;
+using GendieselHRIS.Api.Common.Auth;
+using GendieselHRIS.Api.Common.Persistence;
 using GendieselHRIS.Api.Models;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -12,7 +14,7 @@ public record GetCurrentUserQuery(Guid UserId) : IRequest<CurrentUser?>;
 
 public record CurrentUser(Guid Id, string Email, string FirstName, string LastName, IList<string> Roles);
 
-public class GetCurrentUserHandler(UserManager<ApplicationUser> users)
+public class GetCurrentUserHandler(UserManager<ApplicationUser> users, AppDbContext db)
     : IRequestHandler<GetCurrentUserQuery, CurrentUser?>
 {
     public async Task<CurrentUser?> Handle(GetCurrentUserQuery request, CancellationToken cancellationToken)
@@ -21,7 +23,11 @@ public class GetCurrentUserHandler(UserManager<ApplicationUser> users)
         if (user is null || !user.IsActive)
             return null;
 
-        return new(user.Id, user.Email!, user.FirstName, user.LastName, await users.GetRolesAsync(user));
+        var roles = await users.GetRolesAsync(user);
+        if (await db.IsBlockedByEmployeeRecordAsync(user.Id, roles, cancellationToken))
+            return null;
+
+        return new(user.Id, user.Email!, user.FirstName, user.LastName, roles);
     }
 }
 

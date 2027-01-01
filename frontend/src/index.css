@@ -5,8 +5,13 @@
 @import "preline/theme.css";
 @plugin "@tailwindcss/forms";
 
-/* Preline's dark theme is switched by a .dark class (set in main.tsx). */
+/* The app is light by default. Preline's dark theme applies only under a .dark class. */
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Poppins everywhere. The files are bundled with the app (imported in main.tsx). */
+@theme {
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+}
 
 /* Chart colours, checked for contrast on the light and dark card surfaces. */
 :root {

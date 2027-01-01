@@ -4,9 +4,10 @@ import { Button } from './components/Button'
 import { Alert, Spinner } from './components/Feedback'
 import type { CurrentUser } from './features/auth/api'
 import { useAuth } from './features/auth/useAuth'
-import { LoginPage } from './features/auth/LoginPage'
+import { LoginView } from './features/auth/LoginView'
 import { DepartmentCreateView } from './features/departments/DepartmentCreateView'
 import { DepartmentsSection } from './features/departments/DepartmentsSection'
+import { EmployeeAccountView } from './features/employees/EmployeeAccountView'
 import { EmployeeCreateView } from './features/employees/EmployeeCreateView'
 import { EmployeesSection } from './features/employees/EmployeesSection'
 import { AppLayout } from './features/layout/AppLayout'
@@ -15,6 +16,8 @@ import { PositionsSection } from './features/positions/PositionsSection'
 import { ManpowerFormCreateView } from './features/manpowerForms/ManpowerFormCreateView'
 import { ManpowerFormsSection } from './features/manpowerForms/ManpowerFormsSection'
 import { useNotifications } from './features/notifications/useNotifications'
+import { RoleCreateView } from './features/roles/RoleCreateView'
+import { RolesSection } from './features/roles/RolesSection'
 
 // The chart library is large, so it is only downloaded with the dashboard.
 const DashboardPage = lazy(() =>
@@ -24,10 +27,11 @@ const DashboardPage = lazy(() =>
 /** Holds the live connection, so it stays open while moving between pages. */
 function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => void }) {
   const { connected, messages } = useNotifications()
-  const canManage = user.roles.some((role) => role === 'Admin' || role === 'HR')
+  const isAdmin = user.roles.includes('Admin')
+  const canManage = isAdmin || user.roles.includes('HR')
 
   return (
-    <AppLayout user={user} canManage={canManage} connected={connected} onSignOut={onSignOut}>
+    <AppLayout user={user} canManage={canManage} isAdmin={isAdmin} connected={connected} notifications={messages.length} onSignOut={onSignOut}>
       <Suspense fallback={<Spinner label="Loading…" />}>
         <Routes>
           <Route index element={<DashboardPage canManage={canManage} messages={messages} />} />
@@ -39,12 +43,20 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
               <Route path="departments/:id/edit" element={<DepartmentCreateView />} />
               <Route path="positions/new" element={<PositionCreateView />} />
               <Route path="positions/:id/edit" element={<PositionCreateView />} />
-              <Route path="employees" element={<EmployeesSection />} />
+              <Route path="employees" element={<EmployeesSection isAdmin={isAdmin} />} />
               <Route path="employees/new" element={<EmployeeCreateView />} />
               <Route path="employees/:id/edit" element={<EmployeeCreateView />} />
               <Route path="manpower-forms" element={<ManpowerFormsSection />} />
               <Route path="manpower-forms/new" element={<ManpowerFormCreateView />} />
               <Route path="manpower-forms/:id/edit" element={<ManpowerFormCreateView />} />
+            </>
+          )}
+          {isAdmin && (
+            <>
+              <Route path="roles" element={<RolesSection />} />
+              <Route path="roles/new" element={<RoleCreateView />} />
+              <Route path="roles/:id/edit" element={<RoleCreateView />} />
+              <Route path="employees/:id/account" element={<EmployeeAccountView />} />
             </>
           )}
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -57,7 +69,7 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
 export default function App() {
   const { token, me, signIn, signOut } = useAuth()
 
-  if (!token) return <LoginPage signIn={signIn} />
+  if (!token) return <LoginView signIn={signIn} />
   if (me.isPending) return <Spinner label="Loading…" />
 
   if (me.isError) {

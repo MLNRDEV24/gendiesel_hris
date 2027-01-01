@@ -17,9 +17,9 @@ function choices(items: { id: string; name: string }[], currentId?: string, curr
 type FieldName = Exclude<keyof EmployeeInput, 'isActive'>
 
 export function EmployeeCreateView() {
-  const departments = departmentHooks.usePage({ page: 1, pageSize: 100 })
+  const departments = departmentHooks.usePage({ page: 1, rowsPerPage: 100 })
 
-  const positions = positionHooks.usePage({ page: 1, pageSize: 100 })
+  const positions = positionHooks.usePage({ page: 1, rowsPerPage: 100 })
 
   // Wait for the choices, or the current ones can't be preselected.
   if (departments.isPending || positions.isPending) return <Spinner label="Loading…" />

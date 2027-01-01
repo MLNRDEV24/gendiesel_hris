@@ -11,7 +11,7 @@ Code is grouped by feature, not by technical layer.
 backend/GendieselHRIS.Api/
   Features/Dashboard/       Summary counts for the charts
   Features/Positions/       Job positions that employees are assigned to
-  Features/Auth/            Login, RegisterUser, GetCurrentUser
+  Features/Auth/            Login, GetCurrentUser
   Features/Departments/     Department create, read, update, deactivate
   Features/Employees/       Employee create, read, update, deactivate
   Features/ManpowerForms/   Manpower form create, read, update, deactivate
@@ -41,7 +41,9 @@ Needs the .NET 10 SDK or newer, the .NET 10 runtime, Node.js 22.12+ and PostgreS
    ```
 
    A hosted database URL such as `postgresql://user:password@host/database?sslmode=require` also works.
-   Never put a password in a file in this repository.
+   Instead of user secrets, you can put settings in a `.env` file in the repository root, such as
+   `ConnectionStrings__DefaultConnection=postgresql://...`. It is read in Development only and git
+   ignores it. Never put a password in any other file in this repository.
 2. Set the development secrets (stored outside the repository):
 
    ```powershell
@@ -75,20 +77,16 @@ In Development the API applies migrations and seeds the roles and admin account 
 | --- | --- | --- |
 | POST | `/api/auth/login` | Anyone |
 | GET | `/api/auth/me` | Signed in |
-| POST | `/api/auth/register` | Admin |
+| POST | `/api/employees/{id}/account` | Admin |
 | GET | `/api/departments`, `/api/departments/{id}` | Signed in |
 | POST, PUT, DELETE | `/api/departments` | Admin, HR |
 | GET, POST, PUT, DELETE | `/api/employees` | Admin, HR |
 | GET, POST, PUT, DELETE | `/api/manpower-forms` | Admin, HR |
+| GET, POST, PUT, DELETE | `/api/roles` | Admin |
 | GET | `/api/dashboard` | Admin, HR |
 | GET | `/api/positions`, `/api/positions/{id}` | any signed-in user |
 | POST, PUT, DELETE | `/api/positions`, `/api/positions/{id}` | Admin, HR |
 | WS | `/hubs/notifications` | Signed in |
-
-## Pagination
-
-List endpoints take `page` (default 1) and `pageSize` (default 10, maximum 100) and return
-`{ items, page, pageSize, totalCount, totalPages }`. New list endpoints use `IPaginationService`.
 
 ## Data conventions
 
@@ -100,6 +98,21 @@ the dates are set on save. Deleting a department, employee or manpower form mark
 ```powershell
 dotnet ef migrations add <Name> --project backend/GendieselHRIS.Api --output-dir Common/Persistence/Migrations
 ```
+
+## Accounts and roles
+
+An account belongs to one employee, and an employee has at most one. An admin creates it from the
+Employees list. If an account with the employee's email already exists, it is linked instead. A
+deactivated employee cannot sign in, unless they are an admin.
+
+The built-in roles `Admin`, `HR` and `Employee` decide what people can do. Other roles can be added
+on the Roles page, but they grant no extra access until the code checks for them.
+
+## Lists
+
+Every list endpoint accepts `search`, `page` (default 1) and `rowsPerPage` (default 10, maximum 100)
+and returns `{ items, page, rowsPerPage, totalCount, totalPages }`. They share
+`Common/Pagination/PaginationService.cs`, where each list names the fields to search.
 
 ## Testing
 

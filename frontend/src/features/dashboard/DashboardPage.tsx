@@ -1,7 +1,8 @@
-import { Building2, CircleCheck, CircleX, ClipboardList, Clock, Users, type LucideIcon } from 'lucide-react'
+import { Bell, Building2, CalendarDays, CircleCheck, CircleX, ClipboardList, Clock, Users, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { Card } from '../../components/Card'
 import { Alert, Spinner } from '../../components/Feedback'
+import { PageHeader } from '../../components/PageHeader'
 import { errorMessage } from '../../helpers/errorMessage'
 import { useDashboardSummary, type CountByLabel } from './api'
 import { ChartCard } from './ChartCard'
@@ -64,12 +65,12 @@ function Summary() {
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <ChartCard title="Employees by department" rows={data.employeesByDepartment}
+        <ChartCard title="Employees by department" icon={Building2} rows={data.employeesByDepartment}
           labelHeader="Department" countHeader="Employees" emptyText="No employees yet.">
           <CategoryBars rows={foldSmallest(data.employeesByDepartment)} unit="Employees" />
         </ChartCard>
 
-        <ChartCard title="Manpower forms by status" rows={data.manpowerFormsByStatus}
+        <ChartCard title="Manpower forms by status" icon={ClipboardList} rows={data.manpowerFormsByStatus}
           labelHeader="Status" countHeader="Forms" emptyText="No manpower forms yet.">
           <CategoryBars unit="Forms"
             rows={data.manpowerFormsByStatus.map((row) => ({ ...row, fill: statuses[row.label]?.color }))} />
@@ -84,7 +85,7 @@ function Summary() {
         </ChartCard>
       </div>
 
-      <ChartCard title="Hires in the last 12 months" rows={data.hiresByMonth}
+      <ChartCard title="Hires in the last 12 months" icon={CalendarDays} rows={data.hiresByMonth}
         labelHeader="Month" countHeader="Active employees hired" emptyText="No hires in the last 12 months.">
         <MonthlyColumns rows={data.hiresByMonth} unit="Hired" />
       </ChartCard>
@@ -95,11 +96,11 @@ function Summary() {
 export function DashboardPage({ canManage, messages }: { canManage: boolean; messages: string[] }) {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-foreground">Dashboard</h1>
+      <PageHeader label="Dashboard" url={canManage ? '/employees/new' : undefined} buttonLabel="Add employee" />
 
       {canManage && <Summary />}
 
-      <Card title="Notifications">
+      <Card title="Notifications" icon={Bell}>
         {messages.length === 0 ? (
           <p className="text-sm text-muted-foreground-1">None yet.</p>
         ) : (

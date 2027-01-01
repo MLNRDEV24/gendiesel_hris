@@ -1,12 +1,11 @@
 using GendieselHRIS.Api.Models;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace GendieselHRIS.Api.Common.Persistence;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options)
-    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
+    : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options)
 {
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Position> Positions => Set<Position>();
@@ -26,6 +25,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             user.Property(u => u.FirstName).HasMaxLength(100).IsRequired();
             user.Property(u => u.LastName).HasMaxLength(100).IsRequired();
         });
+
+        builder.Entity<ApplicationRole>(role => role.Property(r => r.Description).HasMaxLength(500));
 
         builder.Entity<Department>(department =>
         {
@@ -57,6 +58,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             employee.Property(e => e.Email).HasMaxLength(256).IsRequired().UseCollation(ignoreCase);
             employee.HasIndex(e => e.EmployeeNumber).IsUnique();
             employee.HasIndex(e => e.Email).IsUnique();
+            // One-to-one, so the database refuses a second employee for the same account.
+            employee.HasOne(e => e.User)
+                .WithOne()
+                .HasForeignKey<Employee>(e => e.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
             employee.HasOne(e => e.Department)
                 .WithMany()
                 .HasForeignKey(e => e.DepartmentId)
