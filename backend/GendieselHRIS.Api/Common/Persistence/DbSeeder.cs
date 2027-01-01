@@ -30,6 +30,20 @@ public static class DbSeeder
         // Optional: a plain account for trying out what an employee can see.
         await SeedAccountAsync(users, config["Seed:EmployeeEmail"], config["Seed:EmployeePassword"],
             "Sample", "Employee", Roles.Employee);
+        await SeedAccountAsync(users, config["Seed:HrEmail"], config["Seed:HrPassword"],
+            "Sample", "HR", Roles.HR);
+
+        // Manager is not built in and grants no access by itself, so it is only made when asked for.
+        var managerEmail = config["Seed:ManagerEmail"];
+        var managerPassword = config["Seed:ManagerPassword"];
+        if (!string.IsNullOrWhiteSpace(managerEmail) && !string.IsNullOrWhiteSpace(managerPassword))
+        {
+            const string manager = "Manager";
+            if (!await roles.RoleExistsAsync(manager))
+                Ensure(await roles.CreateAsync(new ApplicationRole { Name = manager }));
+
+            await SeedAccountAsync(users, managerEmail, managerPassword, "Sample", "Manager", manager);
+        }
     }
 
     /// <summary>Does nothing when a setting is missing or the email already has an account.</summary>

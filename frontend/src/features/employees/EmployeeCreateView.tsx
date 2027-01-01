@@ -20,8 +20,8 @@ type EmployeeField = Exclude<keyof EmployeeInput, 'isActive' | 'account'>
 type FieldName = EmployeeField | 'accountPassword' | 'accountRole'
 
 export function EmployeeCreateView({ isAdmin }: { isAdmin: boolean }) {
-  const departments = departmentHooks.usePage({ page: 1, rowsPerPage: 100 })
-  const positions = positionHooks.usePage({ page: 1, rowsPerPage: 100 })
+  const departments = departmentHooks.useAll()
+  const positions = positionHooks.useAll()
   // Only an admin may list roles, and only an admin can create accounts.
   const roles = useQuery({
     queryKey: ['roles', 'choices'],
@@ -55,7 +55,7 @@ export function EmployeeCreateView({ isAdmin }: { isAdmin: boolean }) {
         label: 'Department',
         type: 'select',
         required: true,
-        options: choices(departments.data?.items ?? [], existing?.departmentId, existing?.departmentName),
+        options: choices(departments.data ?? [], existing?.departmentId, existing?.departmentName),
         value: existing?.departmentId ?? '',
       },
       {
@@ -63,7 +63,7 @@ export function EmployeeCreateView({ isAdmin }: { isAdmin: boolean }) {
         label: 'Position',
         type: 'select',
         required: true,
-        options: choices(positions.data?.items ?? [], existing?.positionId, existing?.positionName),
+        options: choices(positions.data ?? [], existing?.positionId, existing?.positionName),
         value: existing?.positionId ?? '',
       },
     ]

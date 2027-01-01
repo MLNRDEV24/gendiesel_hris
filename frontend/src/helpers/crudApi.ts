@@ -19,9 +19,21 @@ export interface PageParams {
 
 /** CRUD calls for any REST resource that follows the API's conventions. */
 export function createCrudApi<TEntity, TCreate, TUpdate = TCreate>(path: string) {
+  const getPage = async (params: PageParams) =>
+    (await api.get<PagedResult<TEntity>>(path, { params })).data
+
   return {
-    getPage: async (params: PageParams) =>
-      (await api.get<PagedResult<TEntity>>(path, { params })).data,
+    getPage,
+    /** Every active record, for drop-downs. The server sends at most 100 at a time. */
+    getAll: async () => {
+      const items: TEntity[] = []
+      for (let page = 1, totalPages = 1; page <= totalPages; page++) {
+        const result = await getPage({ page, rowsPerPage: 100 })
+        items.push(...result.items)
+        totalPages = result.totalPages
+      }
+      return items
+    },
     getById: async (id: string) => (await api.get<TEntity>(`${path}/${id}`)).data,
     create: async (input: TCreate) => (await api.post<TEntity>(path, input)).data,
     update: async (id: string, input: TUpdate) =>

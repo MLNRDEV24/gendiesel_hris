@@ -24,6 +24,8 @@ export function createCrudHooks<TEntity, TCreate, TUpdate = TCreate>(
         placeholderData: keepPreviousData,
       }),
 
+    useAll: () => useQuery({ queryKey: [key, 'all'], queryFn: crud.getAll }),
+
     useById: (id: string | undefined) =>
       useQuery({
         queryKey: [key, 'item', id],
