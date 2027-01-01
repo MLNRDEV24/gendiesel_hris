@@ -180,8 +180,8 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
               </span>
             )}
           </Link>
-          <span className="truncate text-foreground">
-            {user.firstName} {user.lastName} ({user.roles.join(', ')})
+          <span className="truncate text-foreground" title={user.roles.join(', ')}>
+            {user.firstName} {user.lastName}
           </span>
         </div>
       </header>

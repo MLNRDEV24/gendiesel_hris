@@ -6,6 +6,7 @@ using GendieselHRIS.Api.Models;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace GendieselHRIS.Api.Features.Auth;
@@ -27,7 +28,14 @@ public class GetCurrentUserHandler(UserManager<ApplicationUser> users, AppDbCont
         if (await db.IsBlockedByEmployeeRecordAsync(user.Id, roles, cancellationToken))
             return null;
 
-        return new(user.Id, user.Email!, user.FirstName, user.LastName, roles);
+        // Someone with an employee record goes by the name on it, which HR can correct.
+        var employee = await db.Employees.AsNoTracking()
+            .Where(e => e.UserId == user.Id)
+            .Select(e => new { e.FirstName, e.LastName })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return new(user.Id, user.Email!,
+            employee?.FirstName ?? user.FirstName, employee?.LastName ?? user.LastName, roles);
     }
 }
 

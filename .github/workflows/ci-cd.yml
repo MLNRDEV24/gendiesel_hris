@@ -96,11 +96,21 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     env:
+      RENDER_SERVICE_ID: srv-dcri2aks728c73coi7q0
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
     steps:
-      - name: Skip, no deploy hook yet
-        if: env.DEPLOY_HOOK == ''
-        run: echo "::notice::The RENDER_DEPLOY_HOOK_URL secret is not set, so nothing was deployed."
-      - name: Deploy this commit
-        if: env.DEPLOY_HOOK != ''
+      - name: Skip, no Render secret yet
+        if: env.RENDER_API_KEY == '' && env.DEPLOY_HOOK == ''
+        run: echo "::notice::Neither RENDER_API_KEY nor RENDER_DEPLOY_HOOK_URL is set, so the pipeline did not deploy."
+      - name: Deploy this commit to the service
+        if: env.RENDER_API_KEY != ''
+        run: |
+          curl --fail --silent --show-error --request POST \
+            --header "Authorization: Bearer $RENDER_API_KEY" \
+            --header "Content-Type: application/json" \
+            --data "{\"commitId\":\"$GITHUB_SHA\"}" \
+            "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys" > /dev/null
+      - name: Deploy this commit with the hook
+        if: env.RENDER_API_KEY == '' && env.DEPLOY_HOOK != ''
         run: curl --fail --silent --show-error --request POST "$DEPLOY_HOOK&ref=$GITHUB_SHA" > /dev/null

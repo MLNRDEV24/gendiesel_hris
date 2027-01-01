@@ -153,9 +153,10 @@ check('HR can still add an employee (201)', (await send('POST', '/api/employees'
 check('existing account email is 409 when adding', (await send('POST', '/api/employees', token, together('SMOKE-X', email, { account: { password: hrPassword, roleId: roleId('HR') } }))).status === 409)
 
 // An existing account with the employee's email is linked, not replaced.
-const adminRecord = await (await send('POST', '/api/employees', token, hire('SMOKE-ADM', 'System', 'Admin', email))).json()
+const adminRecord = await (await send('POST', '/api/employees', token, hire('SMOKE-ADM', 'Dana', 'Reyes', email))).json()
 const link = await send('POST', `/api/employees/${adminRecord.id}/account`, token, { password: 'Ignored-1!', roleId: roleId('Employee') })
 check('existing account is linked (200)', link.status === 200 && (await link.json()).userId === me.id)
+check('a linked account goes by the employee name', (await (await call('/api/auth/me', { token })).json()).firstName === 'Dana')
 await send('DELETE', `/api/employees/${adminRecord.id}`, token)
 check('admin keeps sign-in with a deactivated record', (await call('/api/auth/login', { body: { email, password } })).status === 200)
 
