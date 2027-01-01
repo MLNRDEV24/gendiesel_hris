@@ -1,4 +1,4 @@
-import { Bell, BriefcaseBusiness, Building2, ClipboardList, LayoutDashboard, LogOut, Menu, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
+import { Bell, BriefcaseBusiness, Building2, ClipboardList, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import logo from '../../assets/gendiesel-logo.png'
@@ -53,17 +53,26 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
   // Only matters on small screens, where the sidebar slides over the page.
   const [open, setOpen] = useState(false)
 
+  // On wide screens the sidebar can be tucked away. The choice is remembered.
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar') === 'collapsed')
+  const CollapseIcon = collapsed ? PanelLeftOpen : PanelLeftClose
+  const toggleCollapsed = () => {
+    localStorage.setItem('sidebar', collapsed ? 'expanded' : 'collapsed')
+    setCollapsed(!collapsed)
+  }
+
   return (
-    <div className="min-h-screen lg:ps-64">
+    <div className={`min-h-screen transition-all ${collapsed ? '' : 'lg:ps-64'}`}>
       {open && (
         <button type="button" aria-label="Close menu" className="fixed inset-0 z-20 bg-black/50 lg:hidden"
           onClick={() => setOpen(false)} />
       )}
 
       <aside
-        className={`fixed inset-y-0 start-0 z-30 flex w-64 flex-col border-e border-card-line bg-white transition-all lg:visible lg:translate-x-0 ${
+        id="sidebar"
+        className={`fixed inset-y-0 start-0 z-30 flex w-64 flex-col border-e border-card-line bg-white transition-all ${
           open ? 'visible translate-x-0' : 'invisible -translate-x-full'
-        }`}
+        } ${collapsed ? 'lg:invisible lg:-translate-x-full' : 'lg:visible lg:translate-x-0'}`}
       >
         <div className="flex h-16 shrink-0 items-center gap-x-2 border-b border-card-line px-3">
           <span className="flex flex-1 justify-center">
@@ -114,6 +123,11 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
         <button type="button" aria-label="Open menu" className="text-foreground lg:hidden"
           onClick={() => setOpen(true)}>
           <Menu className="size-5" />
+        </button>
+        <button type="button" onClick={toggleCollapsed} aria-controls="sidebar" aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'} title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+          className="hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus lg:inline-flex">
+          <CollapseIcon className="size-5" aria-hidden />
         </button>
         <div className="ms-auto flex min-w-0 items-center justify-end gap-3 text-sm">
           <Badge tone={connected ? 'success' : 'neutral'}>Live updates {connected ? 'on' : 'off'}</Badge>
