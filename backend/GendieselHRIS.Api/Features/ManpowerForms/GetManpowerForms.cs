@@ -48,7 +48,7 @@ public class GetManpowerFormsEndpoint : IEndpoint
             {
                 var query = new GetManpowerFormsQuery(includeInactive, search, page, rowsPerPage);
                 var result = await sender.Send(query, ct);
-                return TypedResults.Ok(result with { Items = result.Items.Select(form => form.For(user)).ToList() });
+                return TypedResults.Ok(result with { Items = result.Items.Select(form => form.For(user)) });
             })
             .RequireAuthorization(policy => policy.RequireRole(Roles.ManpowerForms));
 }

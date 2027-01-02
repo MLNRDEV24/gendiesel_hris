@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GendieselHRIS.Api.Common.Pagination;
 
-public record PagedResult<T>(List<T> Items, int Page, int RowsPerPage, int TotalCount, int TotalPages);
+public record PagedResult<T>(IEnumerable<T> Items, int Page, int RowsPerPage, int TotalCount, int TotalPages);
 
 public interface IPaginationService
 {
