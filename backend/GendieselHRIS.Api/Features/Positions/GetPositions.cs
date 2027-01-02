@@ -25,7 +25,8 @@ public class GetPositionsHandler(AppDbContext db, IPaginationService pagination)
             PositionResponse.Projection,
             [
                 p => p.Name,
-                p => p.Description
+                p => p.Description,
+                p => p.Department!.Name
             ],
             request.Search, request.Page, request.RowsPerPage, cancellationToken);
     }

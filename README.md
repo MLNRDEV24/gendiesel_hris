@@ -10,7 +10,7 @@ Code is grouped by feature, not by technical layer.
 ```text
 backend/GendieselHRIS.Api/
   Features/Dashboard/       Summary counts for the charts
-  Features/Positions/       Job positions that employees are assigned to
+  Features/Positions/       Job positions, each in a department, that employees are assigned to
   Features/Auth/            Login, GetCurrentUser
   Features/Departments/     Department create, read, update, deactivate
   Features/Employees/       Employee create, read, update, deactivate

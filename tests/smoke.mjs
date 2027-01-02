@@ -118,7 +118,7 @@ check('deactivate role (204)', (await send('DELETE', `/api/roles/${auditor.id}`,
 
 // One account per employee
 const accountDept = await (await send('POST', '/api/departments', token, { name: 'Smoke Account Dept' })).json()
-const accountPos = await (await send('POST', '/api/positions', token, { name: 'Smoke Account Position' })).json()
+const accountPos = await (await send('POST', '/api/positions', token, { name: 'Smoke Account Position', departmentId: accountDept.id })).json()
 const hire = (employeeNumber, firstName, lastName, address) => ({ employeeNumber, firstName, lastName, email: address, phoneNumber: '0917 555 0100', hireDate: '2026-01-15', departmentId: accountDept.id, positionId: accountPos.id })
 const holderInput = hire('SMOKE-A', 'Smoke', 'Test', 'smoke.test@gendiesel.local')
 const holder = await (await send('POST', '/api/employees', token, holderInput)).json()
@@ -178,12 +178,15 @@ check('employee can list (200)', (await send('GET', '/api/departments', employee
 check('employee cannot create (403)', (await send('POST', '/api/departments', employee.token, { name: 'Nope' })).status === 403)
 
 const dept = await (await send('POST', '/api/departments', token, { name: 'Smoke Emp Dept' })).json()
-const posResponse = await send('POST', '/api/positions', token, { name: 'Smoke Tester' })
+const posResponse = await send('POST', '/api/positions', token, { name: 'Smoke Tester', departmentId: dept.id })
 check('create position (201)', posResponse.status === 201)
 const tester = await posResponse.json()
-const lead = await (await send('POST', '/api/positions', token, { name: 'Smoke Lead' })).json()
-check('duplicate position is 409', (await send('POST', '/api/positions', token, { name: 'Smoke Lead' })).status === 409)
-check('update position', (await (await send('PUT', `/api/positions/${lead.id}`, token, { name: 'Smoke Lead', description: 'Leads', isActive: true })).json()).description === 'Leads')
+const lead = await (await send('POST', '/api/positions', token, { name: 'Smoke Lead', departmentId: dept.id })).json()
+check('position records its department', tester.departmentId === dept.id && tester.departmentName === 'Smoke Emp Dept')
+check('position without a department is 400', (await send('POST', '/api/positions', token, { name: 'Smoke Loose' })).status === 400)
+check('position in an unknown department is 400', (await send('POST', '/api/positions', token, { name: 'Smoke Loose', departmentId: '00000000-0000-0000-0000-000000000001' })).status === 400)
+check('duplicate position is 409', (await send('POST', '/api/positions', token, { name: 'Smoke Lead', departmentId: dept.id })).status === 409)
+check('update position', (await (await send('PUT', `/api/positions/${lead.id}`, token, { name: 'Smoke Lead', description: 'Leads', departmentId: dept.id, isActive: true })).json()).description === 'Leads')
 check('employee role can list positions', (await send('GET', '/api/positions', employee.token)).status === 200)
 check('employee role cannot create positions (403)', (await send('POST', '/api/positions', employee.token, { name: 'Nope' })).status === 403)
 const person = { employeeNumber: 'SMOKE-1', firstName: 'Smoke', lastName: 'Person', email: 'smoke.person@gendiesel.local', phoneNumber: '+63 (917) 555-0101', positionId: tester.id, hireDate: '2026-01-15', departmentId: dept.id }
@@ -226,6 +229,7 @@ for (const [what, search] of [['phone', '555-0101'], ['number', 'smoke-1'], ['fu
   check(`employee search by ${what}`, (await find('/api/employees', search)).items.some((e) => e.id === emp.id))
 }
 check('position search', (await find('/api/positions', 'LEAD')).totalCount === 1)
+check('position search by department', (await find('/api/positions', 'emp dept')).totalCount === 2)
 check('role search', (await find('/api/roles', 'admi')).items.map((r) => r.name).join() === 'Admin')
 check('deactivate employee (204)', (await send('DELETE', path, token)).status === 204)
 const activeEmps = await (await send('GET', '/api/employees', token)).json()

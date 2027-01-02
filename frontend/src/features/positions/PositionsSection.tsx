@@ -17,6 +17,7 @@ export function PositionsSection({ canManage }: { canManage: boolean }) {
 
   const columns: Column<Position>[] = [
     { header: 'Name', cell: (d) => d.name },
+    { header: 'Department', cell: (d) => d.departmentName },
     { header: 'Description', cell: (d) => d.description, wrap: true },
     {
       header: 'Status',
@@ -33,7 +34,10 @@ export function PositionsSection({ canManage }: { canManage: boolean }) {
           onDeactivate={() => { resetErrors(); remove.mutate(d.id) }}
           onRestore={() => {
             resetErrors()
-            update.mutate({ id: d.id, input: { name: d.name, description: d.description, isActive: true } })
+            update.mutate({
+              id: d.id,
+              input: { name: d.name, description: d.description, departmentId: d.departmentId, isActive: true },
+            })
           }}
         />
       ),

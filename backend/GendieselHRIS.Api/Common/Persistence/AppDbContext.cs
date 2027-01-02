@@ -43,6 +43,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             position.Property(p => p.Name).HasMaxLength(100).IsRequired().UseCollation(ignoreCase);
             position.Property(p => p.Description).HasMaxLength(500);
             position.HasIndex(p => p.Name).IsUnique();
+            position.HasOne(p => p.Department)
+                .WithMany()
+                .HasForeignKey(p => p.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<LeaveType>(leaveType =>

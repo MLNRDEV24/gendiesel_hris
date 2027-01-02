@@ -9,25 +9,33 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GendieselHRIS.Api.Features.Positions;
 
-/// <summary>Returns null when another position already has the name.</summary>
 public record CreatePositionCommand(
     [Required, MaxLength(100)] string Name,
-    [MaxLength(500)] string? Description) : IRequest<PositionResponse?>;
+    [MaxLength(500)] string? Description,
+    [Required] Guid? DepartmentId) : IRequest<PositionResult>;
 
 public class CreatePositionHandler(AppDbContext db)
-    : IRequestHandler<CreatePositionCommand, PositionResponse?>
+    : IRequestHandler<CreatePositionCommand, PositionResult>
 {
-    public async Task<PositionResponse?> Handle(CreatePositionCommand request, CancellationToken cancellationToken)
+    public async Task<PositionResult> Handle(CreatePositionCommand request, CancellationToken cancellationToken)
     {
         var name = request.Name.Trim();
-        if (await db.Positions.AnyAsync(d => d.Name == name, cancellationToken))
-            return null;
+        if (await db.Positions.AnyAsync(p => p.Name == name, cancellationToken))
+            return new(null, PositionError.NameTaken);
 
-        var position = new Position { Name = name, Description = request.Description?.Trim() };
+        if (!await db.Departments.AnyAsync(d => d.Id == request.DepartmentId && d.IsActive, cancellationToken))
+            return new(null, PositionError.InvalidDepartment);
+
+        var position = new Position
+        {
+            Name = name,
+            Description = request.Description?.Trim(),
+            DepartmentId = request.DepartmentId
+        };
         db.Positions.Add(position);
         await db.SaveChangesAsync(cancellationToken);
 
-        return PositionResponse.From(position);
+        return new(await db.GetSavedPositionAsync(position.Id, cancellationToken));
     }
 }
 
@@ -37,9 +45,11 @@ public class CreatePositionEndpoint : IEndpoint
         app.MapPost("/api/positions",
             async Task<Results<Created<PositionResponse>, ProblemHttpResult>> (
                 CreatePositionCommand command, ISender sender, CancellationToken ct) =>
-                await sender.Send(command, ct) is { } position
+            {
+                var result = await sender.Send(command, ct);
+                return result.Position is { } position
                     ? TypedResults.Created($"/api/positions/{position.Id}", position)
-                    : TypedResults.Problem("A position with that name already exists.",
-                        statusCode: StatusCodes.Status409Conflict))
+                    : result.Error.ToProblem();
+            })
             .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.HR));
 }

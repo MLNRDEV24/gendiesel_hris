@@ -5,6 +5,8 @@ export interface Position {
   id: string
   name: string
   description: string | null
+  departmentId: string | null
+  departmentName: string | null
   isActive: boolean
   dateCreated: string
   dateUpdated: string | null
@@ -13,6 +15,7 @@ export interface Position {
 export interface PositionInput {
   name: string
   description: string | null
+  departmentId: string | null
   isActive: boolean
 }
 
