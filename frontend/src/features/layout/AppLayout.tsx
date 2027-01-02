@@ -1,9 +1,10 @@
-import { Bell, BriefcaseBusiness, Building2, CalendarDays, ClipboardList, FileCheck, LayoutDashboard, LifeBuoy, LogOut, Maximize, Minimize, Menu, ScrollText, PanelLeftClose, PanelLeftOpen, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
+import { Bell, BriefcaseBusiness, Building2, CalendarDays, ClipboardList, FileCheck, LayoutDashboard, LifeBuoy, LogOut, Maximize, Minimize, Menu, ScrollText, PanelLeftClose, PanelLeftOpen, Settings, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import logo from '../../assets/gendiesel-logo.png'
 import { Badge } from '../../components/Feedback'
 import type { CurrentUser } from '../auth/api'
+import { PageSearch } from './PageSearch'
 import { ProfileMenu } from './ProfileMenu'
 
 interface NavItem {
@@ -101,6 +102,21 @@ export function AppLayout({ user, canManage, canRequest, isAdmin, connected, not
   const mini = (classes: string) => (collapsed ? classes : '')
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
 
+  // What this user can open, shared by the sidebar and the search field.
+  const visibleSections = sections
+    .map((section) => ({
+      ...section,
+      links: section.links.filter(
+        (link) => (canManage || !link.managersOnly) && (isAdmin || !link.adminOnly)
+          && (canRequest || !link.requestersOnly)),
+    }))
+    .filter((section) => section.links.length > 0)
+  const pages = [
+    ...visibleSections.flatMap((section) => section.links),
+    { to: '/settings', label: 'Settings', icon: Settings },
+    { to: '/help', label: 'Help and support', icon: LifeBuoy },
+  ]
+
   return (
     <div className={`min-h-screen bg-white transition-all ${collapsed ? 'lg:ps-16' : 'lg:ps-64'}`}>
       {open && (
@@ -127,32 +143,25 @@ export function AppLayout({ user, canManage, canRequest, isAdmin, connected, not
           </button>
         </div>
         <nav className="flex flex-col gap-4 overflow-y-auto p-3" aria-label="Main">
-          {sections.map((section) => {
-            const visible = section.links.filter(
-              (link) => (canManage || !link.managersOnly) && (isAdmin || !link.adminOnly)
-                && (canRequest || !link.requestersOnly))
-            if (visible.length === 0) return null
-
-            return (
-              <div key={section.label} role="group" aria-label={section.label} className="flex flex-col gap-1">
-                <p className={`px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400 ${mini('lg:hidden')}`}>
-                  {section.label}
-                </p>
-                {visible.map(({ to, label, icon: Icon }) => (
-                  <NavLink key={to} to={to} end={to === '/'} title={collapsed ? label : undefined}
-                    onClick={() => setOpen(false)}
-                    className={({ isActive }) =>
-                      `flex items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 ${mini('lg:justify-center lg:px-0')} ${
-                        isActive ? 'bg-gray-100' : 'hover:bg-gray-50'
-                      }`
-                    }>
-                    <Icon className="size-5 shrink-0 text-gray-500" aria-hidden />
-                    <span className={mini('lg:sr-only')}>{label}</span>
-                  </NavLink>
-                ))}
-              </div>
-            )
-          })}
+          {visibleSections.map((section) => (
+            <div key={section.label} role="group" aria-label={section.label} className="flex flex-col gap-1">
+              <p className={`px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400 ${mini('lg:hidden')}`}>
+                {section.label}
+              </p>
+              {section.links.map(({ to, label, icon: Icon }) => (
+                <NavLink key={to} to={to} end={to === '/'} title={collapsed ? label : undefined}
+                  onClick={() => setOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 ${mini('lg:justify-center lg:px-0')} ${
+                      isActive ? 'bg-gray-100' : 'hover:bg-gray-50'
+                    }`
+                  }>
+                  <Icon className="size-5 shrink-0 text-gray-500" aria-hidden />
+                  <span className={mini('lg:sr-only')}>{label}</span>
+                </NavLink>
+              ))}
+            </div>
+          ))}
         </nav>
         <hr className="mt-auto border-card-line" />
         <div className="flex flex-col gap-1 p-3">
@@ -174,17 +183,29 @@ export function AppLayout({ user, canManage, canRequest, isAdmin, connected, not
       </aside>
 
       <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b border-card-line bg-card px-4">
-        <button type="button" aria-label="Open menu" className="text-foreground lg:hidden"
-          onClick={() => setOpen(true)}>
-          <Menu className="size-5" />
-        </button>
-        <button type="button" onClick={toggleCollapsed} aria-controls="sidebar" aria-expanded={!collapsed}
-          aria-label={toggleLabel} title={toggleLabel}
-          className="hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus lg:inline-flex">
-          <CollapseIcon className="size-5" aria-hidden />
-        </button>
-        <div className="ms-auto flex min-w-0 items-center justify-end gap-3 text-sm">
-          <Badge tone={connected ? 'success' : 'neutral'}>Live updates {connected ? 'on' : 'off'}</Badge>
+        {/* Left: shows or shrinks the sidebar. */}
+        <div className="flex shrink-0 items-center">
+          <button type="button" aria-label="Open menu" className="text-foreground lg:hidden"
+            onClick={() => setOpen(true)}>
+            <Menu className="size-5" />
+          </button>
+          <button type="button" onClick={toggleCollapsed} aria-controls="sidebar" aria-expanded={!collapsed}
+            aria-label={toggleLabel} title={toggleLabel}
+            className="hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus lg:inline-flex">
+            <CollapseIcon className="size-5" aria-hidden />
+          </button>
+        </div>
+
+        {/* Middle: search for a page. */}
+        <div className="flex min-w-0 flex-1 justify-center">
+          <PageSearch pages={pages} />
+        </div>
+
+        {/* Right: live status, full screen, notifications and the account. */}
+        <div className="flex shrink-0 items-center gap-1 text-sm sm:gap-3">
+          <span className="hidden md:inline-flex">
+            <Badge tone={connected ? 'success' : 'neutral'}>Live updates {connected ? 'on' : 'off'}</Badge>
+          </span>
           <FullscreenButton />
           <Link to="/" title="Notifications" aria-label={`Notifications: ${notifications} new`}
             className="relative shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus">
