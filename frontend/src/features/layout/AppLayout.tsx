@@ -107,11 +107,11 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
 
       <aside
         id="sidebar"
-        className={`fixed inset-y-0 start-0 z-30 flex w-64 flex-col border-e border-card-line bg-white transition-all lg:visible lg:translate-x-0 ${
+        className={`fixed inset-y-0 start-0 z-30 flex w-64 flex-col border-e border-purple-800 bg-purple-700 transition-all lg:visible lg:translate-x-0 ${
           open ? 'visible translate-x-0' : 'invisible -translate-x-full'
         } ${mini('lg:w-16')}`}
       >
-        <div className="flex h-16 shrink-0 items-center gap-x-2 border-b border-card-line px-3">
+        <div className="flex h-16 shrink-0 items-center gap-x-2 border-b border-card-line bg-white px-3">
           <span className="flex flex-1 justify-center">
             <img src={logo} alt="Gendiesel Philippines Inc." className={`h-12 w-auto max-w-full ${mini('lg:hidden')}`} />
             {/* The same picture cut down to the emblem on its left. */}
@@ -131,18 +131,18 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
 
             return (
               <div key={section.label} role="group" aria-label={section.label} className="flex flex-col gap-1">
-                <p className={`px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400 ${mini('lg:hidden')}`}>
+                <p className={`px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-purple-200 ${mini('lg:hidden')}`}>
                   {section.label}
                 </p>
                 {visible.map(({ to, label, icon: Icon }) => (
                   <NavLink key={to} to={to} end={to === '/'} title={collapsed ? label : undefined}
                     onClick={() => setOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 ${mini('lg:justify-center lg:px-0')} ${
-                        isActive ? 'bg-gray-100' : 'hover:bg-gray-50'
+                      `flex items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white ${mini('lg:justify-center lg:px-0')} ${
+                        isActive ? 'bg-white/20' : 'hover:bg-white/10'
                       }`
                     }>
-                    <Icon className="size-5 shrink-0 text-gray-500" aria-hidden />
+                    <Icon className="size-5 shrink-0 text-purple-200" aria-hidden />
                     <span className={mini('lg:sr-only')}>{label}</span>
                   </NavLink>
                 ))}
@@ -150,19 +150,19 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
             )
           })}
         </nav>
-        <hr className="mt-auto border-card-line" />
+        <hr className="mt-auto border-purple-500" />
         <div className="flex flex-col gap-1 p-3">
           <NavLink to="/help" title={collapsed ? 'Help and support' : undefined} onClick={() => setOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-gray-400 ${mini('lg:justify-center lg:px-0')} ${
-                isActive ? 'bg-gray-100' : 'hover:bg-gray-50'
+              `flex items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white ${mini('lg:justify-center lg:px-0')} ${
+                isActive ? 'bg-white/20' : 'hover:bg-white/10'
               }`
             }>
-            <LifeBuoy className="size-5 shrink-0 text-gray-500" aria-hidden />
+            <LifeBuoy className="size-5 shrink-0 text-purple-200" aria-hidden />
             <span className={mini('lg:sr-only')}>Help and support</span>
           </NavLink>
           <button type="button" title={collapsed ? 'Sign out' : undefined} onClick={onSignOut}
-            className={`flex w-full items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-100 hover:text-red-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-400 ${mini('lg:justify-center lg:px-0')}`}>
+            className={`flex w-full items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-200 hover:bg-red-500/30 hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-red-200 ${mini('lg:justify-center lg:px-0')}`}>
             <LogOut className="size-5 shrink-0" aria-hidden />
             <span className={mini('lg:sr-only')}>Sign out</span>
           </button>

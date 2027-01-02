@@ -1,8 +1,8 @@
 import { Bell, Building2, CalendarDays, CircleCheck, CircleX, ClipboardList, Clock, Users, type LucideIcon } from 'lucide-react'
-import { Link } from 'react-router'
 import { Card } from '../../components/Card'
 import { Alert, Spinner } from '../../components/Feedback'
 import { PageHeader } from '../../components/PageHeader'
+import { StatCard } from '../../components/StatCard'
 import { errorMessage } from '../../helpers/errorMessage'
 import { useDashboardSummary, type CountByLabel } from './api'
 import { ChartCard } from './ChartCard'
@@ -27,26 +27,6 @@ function foldSmallest(rows: CountByLabel[]) {
   ]
 }
 
-interface StatTileProps {
-  label: string
-  value: number
-  to: string
-  icon: LucideIcon
-}
-
-function StatTile({ label, value, to, icon: Icon }: StatTileProps) {
-  return (
-    <Link to={to}
-      className="flex items-center gap-4 rounded-xl border border-card-line bg-card p-4 shadow-2xs hover:bg-layer-hover focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus md:p-5">
-      <Icon className="size-8 shrink-0 text-muted-foreground-1" aria-hidden />
-      <span>
-        <span className="block text-sm text-muted-foreground-1">{label}</span>
-        <span className="mt-1 block text-3xl font-semibold text-foreground">{value.toLocaleString()}</span>
-      </span>
-    </Link>
-  )
-}
-
 function Summary() {
   const summary = useDashboardSummary()
 
@@ -58,10 +38,12 @@ function Summary() {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatTile label="Active employees" value={data.activeEmployees} to="/employees" icon={Users} />
-        <StatTile label="Departments" value={data.activeDepartments} to="/departments" icon={Building2} />
-        <StatTile label="Pending manpower forms" value={data.pendingManpowerForms} to="/manpower-forms"
-          icon={ClipboardList} />
+        <StatCard header="Active employees" subheader="People currently on record" icon={Users}
+          value={data.activeEmployees} to="/employees" />
+        <StatCard header="Departments" subheader="Teams in the company" icon={Building2}
+          value={data.activeDepartments} to="/departments" />
+        <StatCard header="Pending manpower forms" subheader="Requests awaiting a decision" icon={ClipboardList}
+          value={data.pendingManpowerForms} to="/manpower-forms" />
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
