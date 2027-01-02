@@ -51,6 +51,8 @@ public class AuditLogMiddleware(RequestDelegate next, IServiceScopeFactory scope
             // Every page load asks who is signed in, and reading the log would only add to the log.
             && !path.StartsWithSegments("/api/auth/me")
             && !path.StartsWithSegments("/api/audit-logs")
+            // Sent on every change of screen, and counted on the Page views page instead.
+            && !path.StartsWithSegments("/api/pages/views")
             // Addresses that are not part of the API are left out.
             && context.GetEndpoint() is RouteEndpoint { RoutePattern.RawText: { } route }
             && !route.Contains("{**");

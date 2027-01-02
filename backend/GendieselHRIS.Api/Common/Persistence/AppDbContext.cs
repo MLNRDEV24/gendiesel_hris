@@ -14,6 +14,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
     public DbSet<Onboarding> Onboardings => Set<Onboarding>();
+    public DbSet<Page> Pages => Set<Page>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -59,6 +60,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             onboarding.Property(o => o.DocumentTitle).HasMaxLength(100).IsRequired().UseCollation(ignoreCase);
             onboarding.HasIndex(o => o.DocumentTitle).IsUnique();
+        });
+
+        builder.Entity<Page>(page =>
+        {
+            page.Property(p => p.Path).HasMaxLength(100).IsRequired();
+            page.HasIndex(p => p.Path).IsUnique();
         });
 
         builder.Entity<AuditLog>(log =>

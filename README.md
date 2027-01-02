@@ -92,6 +92,8 @@ the HR and Manager roles.
 | GET, POST, PUT, DELETE | `/api/roles` | Admin |
 | GET | `/api/audit-logs`, `/api/audit-logs/{id}` | Admin |
 | GET | `/api/dashboard` | Admin, HR |
+| GET | `/api/pages` | Admin |
+| POST | `/api/pages/views` | Signed in |
 | GET | `/api/positions`, `/api/positions/{id}` | any signed-in user |
 | POST, PUT, DELETE | `/api/positions`, `/api/positions/{id}` | Admin, HR |
 | WS | `/hubs/notifications` | Signed in |
@@ -107,6 +109,12 @@ the dates are set on save. Deleting a department, employee, leave type or manpow
 including refused ones: the response code, the user and employee ids, and the JSON body with
 passwords and tokens masked. `/api/auth/me` and the log's own pages are left out. Admins read it on
 the Audit log page; there is no way to change or remove entries through the app.
+
+## Page views
+
+The web app reports each screen it opens to `/api/pages/views`, and the `Page` model keeps one row
+per screen with its view count. Record ids are left out, so all edit screens of one kind count as one.
+Admins read the counts on the Page views page. These reports are left out of the audit log.
 
 ## Add a migration
 

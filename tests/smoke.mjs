@@ -376,3 +376,16 @@ check('a failed sign-in is not pinned on the account', logins.some((a) => a.stat
 check('audit log searches by response code', (await find('/api/audit-logs', '403')).items.some((a) => a.statusCode === 403))
 check('only an admin reads the audit log (403)', (await send('GET', '/api/audit-logs', hr.token)).status === 403)
 check('audit entries cannot be deleted', (await send('DELETE', `/api/audit-logs/${logs[0].id}`, token)).status >= 400)
+
+// Page views. Two different records' edit screens count as one screen.
+const view = (path, as = token) => send('POST', '/api/pages/views', as, { path })
+check('a page view is recorded (204)', (await view(`/departments/${crypto.randomUUID()}/edit`)).status === 204)
+check('any signed-in user records views', (await view(`/departments/${crypto.randomUUID()}/edit`, employee.token)).status === 204)
+const viewed = (await find('/api/pages', 'departments')).items.find((p) => p.path === '/departments/:id/edit')
+check('page views are counted per screen', guid.test(viewed?.id) && viewed.views === 2 && viewed.dateUpdated !== null)
+await Promise.all(Array.from({ length: 8 }, () => view('/smoke-screen')))
+check('views at the same moment are all counted', (await find('/api/pages', 'smoke-screen')).items[0]?.views === 8)
+check('a path that is not a screen is refused (400)', (await view('/<script>')).status === 400)
+check('only an admin reads page views (403)', (await send('GET', '/api/pages', hr.token)).status === 403)
+await new Promise((resolve) => setTimeout(resolve, 1500))
+check('page views stay out of the audit log', (await find('/api/audit-logs', 'pages/views')).totalCount === 0)

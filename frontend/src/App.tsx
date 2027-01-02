@@ -22,6 +22,8 @@ import { ManpowerFormsSection } from './features/manpowerForms/ManpowerFormsSect
 import { useNotifications } from './features/notifications/useNotifications'
 import { OnboardingCreateView } from './features/onboardings/OnboardingCreateView'
 import { OnboardingsSection } from './features/onboardings/OnboardingsSection'
+import { PagesSection } from './features/pages/PagesSection'
+import { useRecordPageViews } from './features/pages/useRecordPageViews'
 import { RoleCreateView } from './features/roles/RoleCreateView'
 import { RolesSection } from './features/roles/RolesSection'
 import { SettingsPage } from './features/settings/SettingsPage'
@@ -34,6 +36,7 @@ const DashboardPage = lazy(() =>
 /** Holds the live connection, so it stays open while moving between pages. */
 function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => void }) {
   const { connected, messages } = useNotifications()
+  useRecordPageViews()
   const isAdmin = user.roles.includes('Admin')
   const canManage = isAdmin || user.roles.includes('HR')
   const canRequest = canManage || user.roles.includes('Manager')
@@ -75,6 +78,7 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
           {isAdmin && (
             <>
               <Route path="audit-logs" element={<AuditLogsSection />} />
+              <Route path="page-views" element={<PagesSection />} />
               <Route path="roles" element={<RolesSection />} />
               <Route path="roles/new" element={<RoleCreateView />} />
               <Route path="roles/:id/edit" element={<RoleCreateView />} />
