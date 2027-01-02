@@ -1,4 +1,5 @@
-import { BriefcaseBusiness, CalendarClock, ClipboardList, LifeBuoy, Table, UserPlus, type LucideIcon } from 'lucide-react'
+import { BriefcaseBusiness, CalendarClock, ChevronDown, ClipboardList, LifeBuoy, Search, Table, UserPlus, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 
@@ -55,19 +56,44 @@ const topics: { title: string; icon: LucideIcon; managersOnly: boolean; requeste
 ]
 
 export function HelpPage({ canManage, canRequest }: { canManage: boolean; canRequest: boolean }) {
+  const [search, setSearch] = useState('')
+  const wanted = search.trim().toLowerCase()
+  const matches = topics.filter((topic) =>
+    (canManage || !topic.managersOnly) && (canRequest || !topic.requestersOnly) &&
+    [topic.title, ...topic.steps].some((text) => text.toLowerCase().includes(wanted)))
+
   return (
     <>
       <PageHeader label="Help and support" />
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        {topics.filter((topic) => (canManage || !topic.managersOnly) && (canRequest || !topic.requestersOnly)).map(({ title, icon, steps }) => (
-          <Card key={title} title={title} icon={icon}>
-            <ul className="list-disc space-y-1 ps-5 text-sm text-foreground">
-              {steps.map((step) => <li key={step}>{step}</li>)}
-            </ul>
-          </Card>
-        ))}
+      <div className="relative w-full">
+        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground-1"
+          aria-hidden />
+        <input type="search" aria-label="Search help topics" placeholder="Search help topics…" value={search}
+          maxLength={100} onChange={(event) => setSearch(event.target.value)}
+          className="block w-full rounded-lg border-layer-line bg-layer py-2.5 pe-3 ps-9 text-sm text-foreground placeholder:text-muted-foreground-1 focus:border-primary-focus focus:ring-primary-focus" />
       </div>
+
+      {matches.length > 0 ? (
+        <div className="divide-y divide-card-divider rounded-xl border border-card-line bg-card shadow-2xs">
+          {matches.map(({ title, icon: Icon, steps }) => (
+            // A search opens what it finds, so the matching step can be seen.
+            <details key={title} open={wanted ? true : undefined} className="group">
+              <summary className="flex cursor-pointer list-none items-center gap-x-2 px-4 py-3 font-semibold text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus md:px-5 [&::-webkit-details-marker]:hidden">
+                <Icon className="size-5 shrink-0 text-muted-foreground-1" aria-hidden />
+                {title}
+                <ChevronDown className="ms-auto size-4 shrink-0 text-muted-foreground-1 transition-transform group-open:rotate-180"
+                  aria-hidden />
+              </summary>
+              <ul className="list-disc space-y-1 px-4 pb-4 ps-9 text-sm text-foreground md:px-5 md:ps-10">
+                {steps.map((step) => <li key={step}>{step}</li>)}
+              </ul>
+            </details>
+          ))}
+        </div>
+      ) : (
+        <p role="status" className="text-sm text-muted-foreground-1">No help topics found.</p>
+      )}
 
       <Card title="Still stuck?" icon={LifeBuoy}>
         <p className="text-sm text-foreground">
