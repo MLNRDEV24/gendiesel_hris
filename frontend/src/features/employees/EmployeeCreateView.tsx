@@ -3,7 +3,7 @@ import { CreateView } from '../../components/CreateView'
 import { Spinner } from '../../components/Feedback'
 import type { InputField } from '../../components/FormBuilder'
 import { departmentHooks } from '../departments/api'
-import { positionHooks } from '../positions/api'
+import { positionHooks, type Position } from '../positions/api'
 import { rolesApi } from '../roles/api'
 import { employeeHooks, type Employee, type EmployeeInput } from './api'
 
@@ -12,6 +12,26 @@ function choices(items: { id: string; name: string }[], currentId?: string, curr
   const options = items.map(({ id, name }) => ({ value: id, label: name }))
   if (currentId && !options.some((o) => o.value === currentId)) {
     options.unshift({ value: currentId, label: `${currentName} (inactive)` })
+  }
+  return options
+}
+
+/**
+ * Every position with the department it belongs to, for the form to show the chosen one's. Someone
+ * already holding a deactivated position, or one of another department, can still keep it.
+ */
+function positionChoices(positions: Position[], existing?: Employee) {
+  const options = positions.map(({ id, name, departmentId }) => ({ value: id, label: name, parent: departmentId }))
+  if (existing) {
+    const current = options.find((o) => o.value === existing.positionId)
+    if (current?.parent !== existing.departmentId) {
+      const note = current ? 'other department' : 'inactive'
+      options.unshift({
+        value: existing.positionId,
+        label: `${existing.positionName} (${note})`,
+        parent: existing.departmentId,
+      })
+    }
   }
   return options
 }
@@ -64,7 +84,9 @@ export function EmployeeCreateView({ isAdmin }: { isAdmin: boolean }) {
         label: 'Position',
         type: 'select',
         required: true,
-        options: choices(positions.data ?? [], existing?.positionId, existing?.positionName),
+        options: positionChoices(positions.data ?? [], existing),
+        dependsOn: 'departmentId',
+        placeholder: 'Choose a department first',
         value: existing?.positionId ?? '',
       },
       {

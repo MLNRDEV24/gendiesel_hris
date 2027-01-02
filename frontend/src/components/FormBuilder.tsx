@@ -1,5 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
+import { useEffect } from 'react'
+import {
+  useForm, useWatch, type Control as FormControl, type UseFormGetValues, type UseFormRegisterReturn,
+  type UseFormSetValue,
+} from 'react-hook-form'
 import { z } from 'zod'
 import { SelectField, TextAreaField, TextField } from './Fields'
 import { FormActions } from './FormActions'
@@ -17,8 +21,12 @@ export interface InputField<TName extends string = string> {
   /** For phone numbers: how many digits there must be at least. */
   minDigits?: number
   maxLength?: number
-  /** Choices for a `select`. */
-  options?: { value: string; label: string }[]
+  /** Choices for a `select`. With `dependsOn`, each says which value of that field it belongs to. */
+  options?: { value: string; label: string; parent?: string | null }[]
+  /** Another field of the form: a `select` then only offers the choices belonging to its value. */
+  dependsOn?: TName
+  /** What the empty choice says. */
+  placeholder?: string
 }
 
 export type FormValues<TName extends string = string> = Record<TName, string>
@@ -67,7 +75,7 @@ interface ControlProps {
 }
 
 function Control({ field, registration, error }: ControlProps) {
-  const { name, value, label = name, type = 'text', required, maxLength, options = [] } = field
+  const { name, value, label = name, type = 'text', required, maxLength, options = [], placeholder } = field
   const shared = { ...registration, label, error, required, defaultValue: value }
 
   if (type === 'textarea') return <TextAreaField {...shared} maxLength={maxLength} rows={4} />
@@ -75,7 +83,7 @@ function Control({ field, registration, error }: ControlProps) {
   if (type === 'select') {
     return (
       <SelectField {...shared}>
-        <option value="" disabled={required}>{required ? 'Choose…' : 'None'}</option>
+        <option value="" disabled={required}>{placeholder ?? (required ? 'Choose…' : 'None')}</option>
         {options.map((option) => (
           <option key={option.value} value={option.value}>{option.label}</option>
         ))}
@@ -84,6 +92,27 @@ function Control({ field, registration, error }: ControlProps) {
   }
 
   return <TextField {...shared} type={type} maxLength={maxLength} />
+}
+
+interface DependentProps extends ControlProps {
+  control: FormControl<Record<string, string>>
+  getValues: UseFormGetValues<Record<string, string>>
+  setValue: UseFormSetValue<Record<string, string>>
+}
+
+/** A select whose choices follow another field. A choice that no longer fits is cleared. */
+function DependentControl({ field, control, getValues, setValue, ...rest }: DependentProps) {
+  const parent = useWatch({ control, name: field.dependsOn! })
+  const options = (field.options ?? []).filter((option) => option.parent === parent)
+
+  // The browser would show another choice while the form still held the old one.
+  useEffect(() => {
+    const value = getValues(field.name)
+    if (value && !options.some((option) => option.value === value)) setValue(field.name, '')
+  })
+
+  const placeholder = !parent ? field.placeholder : options.length === 0 ? 'None available' : undefined
+  return <Control {...rest} field={{ ...field, options, placeholder }} />
 }
 
 export function FormBuilder<TName extends string>({
@@ -97,6 +126,9 @@ export function FormBuilder<TName extends string>({
   const {
     register,
     handleSubmit,
+    control,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<Record<string, string>>({
     resolver: zodResolver(schemaFor(fields)),
@@ -109,7 +141,12 @@ export function FormBuilder<TName extends string>({
       onSubmit={(event) => void handleSubmit((values) => onSubmit(values as FormValues<TName>))(event)}>
       {fields.map((field) => (
         <div key={field.name} className={field.type === 'textarea' ? 'sm:col-span-2' : undefined}>
-          <Control field={field} registration={register(field.name)} error={errors[field.name]?.message} />
+          {field.dependsOn ? (
+            <DependentControl field={field} registration={register(field.name)} error={errors[field.name]?.message}
+              control={control} getValues={getValues} setValue={setValue} />
+          ) : (
+            <Control field={field} registration={register(field.name)} error={errors[field.name]?.message} />
+          )}
         </div>
       ))}
       <div className="sm:col-span-2">
