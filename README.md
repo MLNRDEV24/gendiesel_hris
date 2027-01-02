@@ -73,7 +73,7 @@ Open http://localhost:5173 and sign in as `admin@gendiesel.local` with your `See
 In Development the API applies migrations and seeds the roles and admin account on startup. Set
 `Seed:EmployeeEmail` and `Seed:EmployeePassword` as well to get an account with the Employee role.
 `Seed:HrEmail`/`Seed:HrPassword` and `Seed:ManagerEmail`/`Seed:ManagerPassword` do the same for
-the HR role and a Manager role.
+the HR and Manager roles.
 
 ## Endpoints
 
@@ -85,7 +85,7 @@ the HR role and a Manager role.
 | GET | `/api/departments`, `/api/departments/{id}` | Signed in |
 | POST, PUT, DELETE | `/api/departments` | Admin, HR |
 | GET, POST, PUT, DELETE | `/api/employees` | Admin, HR |
-| GET, POST, PUT, DELETE | `/api/manpower-forms` | Admin, HR |
+| GET, POST, PUT, DELETE | `/api/manpower-forms` | Admin, HR, Manager |
 | GET | `/api/leave-types`, `/api/leave-types/{id}` | Signed in |
 | POST, PUT, DELETE | `/api/leave-types`, `/api/leave-types/{id}` | Admin, HR |
 | GET, POST, PUT, DELETE | `/api/roles` | Admin |
@@ -119,7 +119,8 @@ An account belongs to one employee, and an employee has at most one. An admin cr
 employee, or later from the Employees list. If an account with the employee's email already exists, it is linked instead. A
 deactivated employee cannot sign in, unless they are an admin.
 
-The built-in roles `Admin`, `HR` and `Employee` decide what people can do. Other roles can be added
+The built-in roles `Admin`, `HR`, `Manager` and `Employee` decide what people can do. A new
+manpower form sends a live notification to every signed-in admin and HR user. Other roles can be added
 on the Roles page, but they grant no extra access until the code checks for them.
 
 ## Managers

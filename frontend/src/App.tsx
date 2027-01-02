@@ -36,13 +36,14 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
   const { connected, messages } = useNotifications()
   const isAdmin = user.roles.includes('Admin')
   const canManage = isAdmin || user.roles.includes('HR')
+  const canRequest = canManage || user.roles.includes('Manager')
 
   return (
-    <AppLayout user={user} canManage={canManage} isAdmin={isAdmin} connected={connected} notifications={messages.length} onSignOut={onSignOut}>
+    <AppLayout user={user} canManage={canManage} canRequest={canRequest} isAdmin={isAdmin} connected={connected} notifications={messages.length} onSignOut={onSignOut}>
       <Suspense fallback={<Spinner label="Loading…" />}>
         <Routes>
           <Route index element={<DashboardPage canManage={canManage} messages={messages} />} />
-          <Route path="help" element={<HelpPage canManage={canManage} />} />
+          <Route path="help" element={<HelpPage canManage={canManage} canRequest={canRequest} />} />
           <Route path="settings" element={<SettingsPage user={user} />} />
           <Route path="departments" element={<DepartmentsSection canManage={canManage} />} />
           <Route path="positions" element={<PositionsSection canManage={canManage} />} />
@@ -61,6 +62,10 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
               <Route path="employees" element={<EmployeesSection isAdmin={isAdmin} />} />
               <Route path="employees/new" element={<EmployeeCreateView isAdmin={isAdmin} />} />
               <Route path="employees/:id/edit" element={<EmployeeCreateView isAdmin={isAdmin} />} />
+            </>
+          )}
+          {canRequest && (
+            <>
               <Route path="manpower-forms" element={<ManpowerFormsSection />} />
               <Route path="manpower-forms/new" element={<ManpowerFormCreateView />} />
               <Route path="manpower-forms/:id/edit" element={<ManpowerFormCreateView />} />

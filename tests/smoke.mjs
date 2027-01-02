@@ -89,7 +89,7 @@ const all = await (await send('GET', '/api/departments?includeInactive=true', to
 check('deleted department is only inactive', active.totalCount === 2 && all.totalCount === 3)
 // Roles
 const roleList = await (await send('GET', '/api/roles', token)).json()
-check('three built-in roles', roleList.totalCount === 3 && roleList.items.every((r) => r.isBuiltIn && guid.test(r.id)))
+check('four built-in roles', roleList.totalCount === 4 && roleList.items.every((r) => r.isBuiltIn && guid.test(r.id)))
 const roleId = (name) => roleList.items.find((r) => r.name === name).id
 const madeRole = await send('POST', '/api/roles', token, { name: 'Smoke Auditor' })
 check('create role (201)', madeRole.status === 201)
@@ -239,6 +239,29 @@ const allForms = await (await send('GET', '/api/manpower-forms?rowsPerPage=100&i
 check('manpower form search', (await (await send('GET', '/api/manpower-forms?includeInactive=true&search=MECHAN', token)).json()).totalCount === 1)
 check('deactivated form hidden by default', !activeForms.items.some((f) => f.id === form.id) && allForms.items.some((f) => f.id === form.id))
 check('employee role cannot read manpower forms (403)', (await send('GET', '/api/manpower-forms', employee.token)).status === 403)
+check('employee role cannot submit manpower forms (403)', (await send('POST', '/api/manpower-forms', employee.token, request)).status === 403)
+await send('POST', '/api/employees', token, { ...hire('SMOKE-M', 'Manny', 'Reyes', 'smoke.manager@gendiesel.local'), account: { password: hrPassword, roleId: roleId('Manager') } })
+const manager = await (await call('/api/auth/login', { body: { email: 'smoke.manager@gendiesel.local', password: hrPassword } })).json()
+check('manager can read manpower forms', (await send('GET', '/api/manpower-forms', manager.token)).status === 200)
+check('manager cannot read employees (403)', (await send('GET', '/api/employees', manager.token)).status === 403)
+const listen = async (accessToken) => {
+  const hub = new HubConnectionBuilder()
+    .withUrl(base + '/hubs/notifications', { accessTokenFactory: () => accessToken })
+    .configureLogging(LogLevel.None)
+    .build()
+  const messages = []
+  hub.on('ReceiveNotification', (message) => messages.push(message))
+  await hub.start()
+  return { hub, messages }
+}
+const listeners = await Promise.all([token, hr.token, manager.token].map(listen))
+check('manager can submit a manpower form (201)', (await send('POST', '/api/manpower-forms', manager.token, { jobTitle: 'Smoke Welder' })).status === 201)
+await new Promise((resolve) => setTimeout(resolve, 1500))
+const [toAdmin, toHr, toManager] = listeners.map((listener) => listener.messages.join())
+check('admin and HR are notified of a new request', toAdmin === 'New manpower request: Smoke Welder.' && toHr === toAdmin)
+check('the notification is for admin and HR only', toManager === '')
+await Promise.all(listeners.map((listener) => listener.hub.stop()))
+check('built-in Manager role cannot be deactivated (400)', (await send('DELETE', `/api/roles/${roleId('Manager')}`, token)).status === 400)
 
 const before = await (await send('GET', '/api/dashboard', token)).json()
 const dashDept = await (await send('POST', '/api/departments', token, { name: 'Smoke Dash Dept' })).json()

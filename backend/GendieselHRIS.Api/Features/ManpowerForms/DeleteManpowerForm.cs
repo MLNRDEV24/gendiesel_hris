@@ -31,5 +31,5 @@ public class DeleteManpowerFormEndpoint : IEndpoint
                 await sender.Send(new DeleteManpowerFormCommand(id), ct)
                     ? TypedResults.NoContent()
                     : TypedResults.NotFound())
-            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.HR));
+            .RequireAuthorization(policy => policy.RequireRole(Roles.ManpowerForms));
 }

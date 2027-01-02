@@ -12,6 +12,8 @@ interface NavItem {
   icon: LucideIcon
   managersOnly: boolean
   adminOnly?: boolean
+  /** For those who handle manpower requests: admins, HR and the Manager role. */
+  requestersOnly?: boolean
 }
 
 /** The sidebar, in labelled groups. A group the user can see nothing in is left out. */
@@ -29,7 +31,7 @@ const sections: { label: string; links: NavItem[] }[] = [
       { to: '/departments', label: 'Departments', icon: Building2, managersOnly: false },
       { to: '/positions', label: 'Positions', icon: BriefcaseBusiness, managersOnly: false },
       { to: '/leave-types', label: 'Leave request types', icon: CalendarDays, managersOnly: false },
-      { to: '/manpower-forms', label: 'Manpower forms', icon: ClipboardList, managersOnly: true },
+      { to: '/manpower-forms', label: 'Manpower forms', icon: ClipboardList, managersOnly: false, requestersOnly: true },
       { to: '/onboarding', label: 'Onboarding', icon: FileCheck, managersOnly: false },
     ],
   },
@@ -45,6 +47,7 @@ const sections: { label: string; links: NavItem[] }[] = [
 interface Props {
   user: CurrentUser
   canManage: boolean
+  canRequest: boolean
   isAdmin: boolean
   connected: boolean
   /** How many notifications have arrived since signing in. */
@@ -83,7 +86,7 @@ function FullscreenButton() {
   )
 }
 
-export function AppLayout({ user, canManage, isAdmin, connected, notifications, onSignOut, children }: Props) {
+export function AppLayout({ user, canManage, canRequest, isAdmin, connected, notifications, onSignOut, children }: Props) {
   // Only matters on small screens, where the sidebar slides over the page.
   const [open, setOpen] = useState(false)
 
@@ -126,7 +129,8 @@ export function AppLayout({ user, canManage, isAdmin, connected, notifications, 
         <nav className="flex flex-col gap-4 overflow-y-auto p-3" aria-label="Main">
           {sections.map((section) => {
             const visible = section.links.filter(
-              (link) => (canManage || !link.managersOnly) && (isAdmin || !link.adminOnly))
+              (link) => (canManage || !link.managersOnly) && (isAdmin || !link.adminOnly)
+                && (canRequest || !link.requestersOnly))
             if (visible.length === 0) return null
 
             return (

@@ -27,5 +27,5 @@ public class GetManpowerFormByIdEndpoint : IEndpoint
                 await sender.Send(new GetManpowerFormByIdQuery(id), ct) is { } form
                     ? TypedResults.Ok(form)
                     : TypedResults.NotFound())
-            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.HR));
+            .RequireAuthorization(policy => policy.RequireRole(Roles.ManpowerForms));
 }

@@ -48,5 +48,5 @@ public class UpdateManpowerFormEndpoint : IEndpoint
                 await sender.Send(new UpdateManpowerFormCommand(id, request), ct) is { } form
                     ? TypedResults.Ok(form)
                     : TypedResults.NotFound())
-            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.HR));
+            .RequireAuthorization(policy => policy.RequireRole(Roles.ManpowerForms));
 }

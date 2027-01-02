@@ -2,7 +2,7 @@ import { BriefcaseBusiness, ClipboardList, LifeBuoy, Table, UserPlus, type Lucid
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 
-const topics: { title: string; icon: LucideIcon; managersOnly: boolean; steps: string[] }[] = [
+const topics: { title: string; icon: LucideIcon; managersOnly: boolean; requestersOnly?: boolean; steps: string[] }[] = [
   {
     title: 'Add an employee',
     icon: BriefcaseBusiness,
@@ -25,7 +25,8 @@ const topics: { title: string; icon: LucideIcon; managersOnly: boolean; steps: s
   {
     title: 'Manpower forms',
     icon: ClipboardList,
-    managersOnly: true,
+    managersOnly: false,
+    requestersOnly: true,
     steps: [
       'Open Manpower forms and choose Add form to request a position.',
       'Edit a form to mark it Approved or Rejected.',
@@ -43,13 +44,13 @@ const topics: { title: string; icon: LucideIcon; managersOnly: boolean; steps: s
   },
 ]
 
-export function HelpPage({ canManage }: { canManage: boolean }) {
+export function HelpPage({ canManage, canRequest }: { canManage: boolean; canRequest: boolean }) {
   return (
     <>
       <PageHeader label="Help and support" />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        {topics.filter((topic) => canManage || !topic.managersOnly).map(({ title, icon, steps }) => (
+        {topics.filter((topic) => (canManage || !topic.managersOnly) && (canRequest || !topic.requestersOnly)).map(({ title, icon, steps }) => (
           <Card key={title} title={title} icon={icon}>
             <ul className="list-disc space-y-1 ps-5 text-sm text-foreground">
               {steps.map((step) => <li key={step}>{step}</li>)}

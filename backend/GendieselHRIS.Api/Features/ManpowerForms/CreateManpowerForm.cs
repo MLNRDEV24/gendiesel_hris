@@ -13,7 +13,10 @@ public record CreateManpowerFormCommand(
     [Required, MaxLength(150)] string JobTitle,
     [MaxLength(2000)] string? Description) : IRequest<ManpowerFormResponse>;
 
-public class CreateManpowerFormHandler(AppDbContext db)
+/// <summary>Published after a form is submitted, for other slices to react to.</summary>
+public record ManpowerFormSubmitted(Guid FormId, string JobTitle) : INotification;
+
+public class CreateManpowerFormHandler(AppDbContext db, IPublisher publisher)
     : IRequestHandler<CreateManpowerFormCommand, ManpowerFormResponse>
 {
     public async Task<ManpowerFormResponse> Handle(
@@ -26,6 +29,8 @@ public class CreateManpowerFormHandler(AppDbContext db)
         };
         db.ManpowerForms.Add(form);
         await db.SaveChangesAsync(cancellationToken);
+
+        await publisher.Publish(new ManpowerFormSubmitted(form.Id, form.JobTitle), cancellationToken);
 
         return ManpowerFormResponse.From(form);
     }
@@ -41,5 +46,5 @@ public class CreateManpowerFormEndpoint : IEndpoint
                 var form = await sender.Send(command, ct);
                 return TypedResults.Created($"/api/manpower-forms/{form.Id}", form);
             })
-            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.HR));
+            .RequireAuthorization(policy => policy.RequireRole(Roles.ManpowerForms));
 }

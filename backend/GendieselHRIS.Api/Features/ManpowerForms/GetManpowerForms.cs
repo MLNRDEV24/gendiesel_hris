@@ -44,5 +44,5 @@ public class GetManpowerFormsEndpoint : IEndpoint
                 int page = 1,
                 int rowsPerPage = PaginationService.DefaultRowsPerPage) =>
                 TypedResults.Ok(await sender.Send(new GetManpowerFormsQuery(includeInactive, search, page, rowsPerPage), ct)))
-            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.HR));
+            .RequireAuthorization(policy => policy.RequireRole(Roles.ManpowerForms));
 }
