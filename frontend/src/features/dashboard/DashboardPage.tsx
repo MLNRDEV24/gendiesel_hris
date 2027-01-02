@@ -38,11 +38,11 @@ function Summary() {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard header="Active employees" subheader="People currently on record" icon={Users}
+        <StatCard header="Active employees" icon={Users}
           value={data.activeEmployees} to="/employees" />
-        <StatCard header="Departments" subheader="Teams in the company" icon={Building2}
+        <StatCard header="Departments" icon={Building2}
           value={data.activeDepartments} to="/departments" />
-        <StatCard header="Pending manpower forms" subheader="Requests awaiting a decision" icon={ClipboardList}
+        <StatCard header="Pending manpower forms" icon={ClipboardList}
           value={data.pendingManpowerForms} to="/manpower-forms" />
       </div>
 
