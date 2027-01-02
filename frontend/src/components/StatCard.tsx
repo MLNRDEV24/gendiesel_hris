@@ -3,10 +3,10 @@ import { Link } from 'react-router'
 
 // Tailwind only builds classes it can read in full, so each colour spells them out.
 const colors = {
-  purple: 'bg-purple-600',
-  blue: 'bg-blue-600',
-  teal: 'bg-teal-700',
-  rose: 'bg-rose-600',
+  green: 'bg-green-300 text-green-500',
+  blue: 'bg-blue-600 text-white',
+  teal: 'bg-teal-700 text-white',
+  rose: 'bg-rose-600 text-white',
 }
 
 export type StatCardColor = keyof typeof colors
@@ -24,11 +24,11 @@ interface Props {
 }
 
 /** A clickable white card showing one number beside a coloured icon. */
-export function StatCard({ header, subheader, value, icon: Icon, to, color = 'purple' }: Props) {
+export function StatCard({ header, subheader, value, icon: Icon, to, color = 'green' }: Props) {
   return (
     <Link to={to}
       className="flex items-center gap-4 rounded-2xl border border-card-line bg-card p-4 shadow-2xs hover:bg-layer-hover focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-focus md:p-5">
-      <span className={`flex shrink-0 rounded-2xl p-3.5 text-white ${colors[color]}`}>
+      <span className={`flex shrink-0 rounded-2xl p-3.5 ${colors[color]}`}>
         <Icon className="size-7" aria-hidden />
       </span>
       <span className="min-w-0">

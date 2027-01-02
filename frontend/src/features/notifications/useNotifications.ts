@@ -1,6 +1,5 @@
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { useEffect, useState } from 'react'
-import { tokenStore } from '../../helpers/apiClient'
 
 export function useNotifications() {
   const [connected, setConnected] = useState(false)
@@ -9,7 +8,7 @@ export function useNotifications() {
   useEffect(() => {
     let disposed = false
     const connection = new HubConnectionBuilder()
-      .withUrl('/hubs/notifications', { accessTokenFactory: () => tokenStore.get() ?? '' })
+      .withUrl('/hubs/notifications')
       .withAutomaticReconnect()
       .configureLogging(LogLevel.Warning)
       .build()

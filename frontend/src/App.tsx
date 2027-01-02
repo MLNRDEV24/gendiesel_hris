@@ -37,6 +37,7 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
   const isAdmin = user.roles.includes('Admin')
   const canManage = isAdmin || user.roles.includes('HR')
   const canRequest = canManage || user.roles.includes('Manager')
+  const isHr = user.roles.includes('HR')
 
   return (
     <AppLayout user={user} canManage={canManage} canRequest={canRequest} isAdmin={isAdmin} connected={connected} notifications={messages.length} onSignOut={onSignOut}>
@@ -66,9 +67,9 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
           )}
           {canRequest && (
             <>
-              <Route path="manpower-forms" element={<ManpowerFormsSection />} />
-              <Route path="manpower-forms/new" element={<ManpowerFormCreateView />} />
-              <Route path="manpower-forms/:id/edit" element={<ManpowerFormCreateView />} />
+              <Route path="manpower-forms" element={<ManpowerFormsSection isHr={isHr} />} />
+              <Route path="manpower-forms/new" element={<ManpowerFormCreateView isHr={isHr} />} />
+              <Route path="manpower-forms/:id/edit" element={<ManpowerFormCreateView isHr={isHr} />} />
             </>
           )}
           {isAdmin && (
@@ -88,9 +89,8 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
 }
 
 export default function App() {
-  const { token, me, signIn, signOut } = useAuth()
+  const { me, signIn, signOut } = useAuth()
 
-  if (!token) return <LoginView signIn={signIn} />
   if (me.isPending) return <Spinner label="Loading…" />
 
   if (me.isError) {
@@ -101,6 +101,8 @@ export default function App() {
       </main>
     )
   }
+
+  if (!me.data) return <LoginView signIn={signIn} />
 
   return <SignedIn user={me.data} onSignOut={signOut} />
 }

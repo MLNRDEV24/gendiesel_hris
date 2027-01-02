@@ -80,6 +80,7 @@ the HR and Manager roles.
 | Method | Path | Access |
 | --- | --- | --- |
 | POST | `/api/auth/login` | Anyone |
+| POST | `/api/auth/logout` | anyone |
 | GET | `/api/auth/me` | Signed in |
 | POST | `/api/employees/{id}/account` | Admin |
 | GET | `/api/departments`, `/api/departments/{id}` | Signed in |
@@ -120,7 +121,11 @@ employee, or later from the Employees list. If an account with the employee's em
 deactivated employee cannot sign in, unless they are an admin.
 
 The built-in roles `Admin`, `HR`, `Manager` and `Employee` decide what people can do. A new
-manpower form sends a live notification to every signed-in admin and HR user. Other roles can be added
+manpower form sends a live notification to every signed-in admin and HR user. A form's annual
+salary budget is shown to and set by HR only, and is masked in the audit log.
+
+Signing in sets the token in a cookie that is `HttpOnly`, `Secure` and `SameSite=Strict`, so page
+scripts cannot read it. Browsers accept it over HTTPS and on `localhost`. Other roles can be added
 on the Roles page, but they grant no extra access until the code checks for them.
 
 ## Managers

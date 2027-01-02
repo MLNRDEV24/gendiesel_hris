@@ -38,13 +38,20 @@ public class LoginHandler(UserManager<ApplicationUser> users, TokenService token
     }
 }
 
+/// <summary>The token itself is only in the cookie, out of reach of page scripts.</summary>
+public record Session(DateTime ExpiresAtUtc);
+
 public class LoginEndpoint : IEndpoint
 {
     public void Map(IEndpointRouteBuilder app) =>
         app.MapPost("/api/auth/login",
-            async Task<Results<Ok<AccessToken>, UnauthorizedHttpResult>> (
-                LoginCommand command, ISender sender, CancellationToken ct) =>
-                await sender.Send(command, ct) is { } token
-                    ? TypedResults.Ok(token)
-                    : TypedResults.Unauthorized());
+            async Task<Results<Ok<Session>, UnauthorizedHttpResult>> (
+                LoginCommand command, HttpContext context, ISender sender, CancellationToken ct) =>
+            {
+                if (await sender.Send(command, ct) is not { } token)
+                    return TypedResults.Unauthorized();
+
+                SessionCookie.Set(context.Response, token);
+                return TypedResults.Ok(new Session(token.ExpiresAtUtc));
+            });
 }

@@ -1,8 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { tokenStore } from '../../helpers/apiClient'
+import { logoutSession } from './api'
 
-/** Forgets the sign-in token and everything fetched with it. */
-export function logout(queryClient: QueryClient) {
-  tokenStore.clear()
-  queryClient.clear()
+/** Ends the session and forgets everything fetched with it. */
+export async function logout(queryClient: QueryClient) {
+  await logoutSession()
+  // Shows the sign-in page first, so nothing on screen asks for the data again.
+  queryClient.setQueryData(['me'], null)
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' })
 }

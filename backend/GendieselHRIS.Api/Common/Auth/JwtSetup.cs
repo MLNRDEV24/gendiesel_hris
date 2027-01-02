@@ -32,14 +32,20 @@ public static class JwtSetup
                     ClockSkew = TimeSpan.FromSeconds(30)
                 };
 
-                // WebSockets can't send an Authorization header, so SignalR passes the token in the query string.
+                // The web app sends the session cookie. Scripts and tests may send the token themselves,
+                // in the Authorization header or, for SignalR WebSockets, in the query string.
                 options.Events = new JwtBearerEvents
                 {
                     OnMessageReceived = context =>
                     {
-                        var token = context.Request.Query["access_token"];
-                        if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
-                            context.Token = token;
+                        var request = context.HttpContext.Request;
+                        if (request.Headers.Authorization.Count > 0)
+                            return Task.CompletedTask;
+
+                        var token = request.Query["access_token"];
+                        context.Token = !string.IsNullOrEmpty(token) && request.Path.StartsWithSegments("/hubs")
+                            ? token
+                            : request.Cookies[SessionCookie.Name];
                         return Task.CompletedTask;
                     }
                 };

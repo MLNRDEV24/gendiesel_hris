@@ -29,9 +29,23 @@ const check = (name, ok) => {
 check('me without token is 401', (await call('/api/auth/me')).status === 401)
 check('wrong password is 401', (await call('/api/auth/login', { body: { email, password: 'nope' } })).status === 401)
 
+// The token is only in the HttpOnly cookie. The tests take it from there and send it as a header.
+const sessionCookie = (response) =>
+  response.headers.getSetCookie().find((cookie) => cookie.startsWith('gendiesel.session=')) ?? ''
+const tokenFrom = (response) => sessionCookie(response).split(';')[0].split('=')[1]
+const session = async (credentials) => ({ token: tokenFrom(await call('/api/auth/login', { body: credentials })) })
+
 const login = await call('/api/auth/login', { body: { email, password } })
 check('admin login is 200', login.status === 200)
-const { token } = await login.json()
+const cookie = sessionCookie(login)
+check('the session cookie is HttpOnly, Secure and SameSite=Strict',
+  ['; httponly', '; secure', '; samesite=strict'].every((flag) => cookie.toLowerCase().includes(flag)))
+const token = tokenFrom(login)
+check('the token is not in the response body', !(await login.text()).includes(token))
+const withCookie = await fetch(base + '/api/auth/me', { headers: { Cookie: cookie.split(';')[0] } })
+check('the cookie alone signs a request in', withCookie.status === 200)
+const logout = await fetch(base + '/api/auth/logout', { method: 'POST' })
+check('logout clears the cookie', logout.status === 204 && sessionCookie(logout).startsWith('gendiesel.session=;'))
 
 const me = await (await call('/api/auth/me', { token })).json()
 check('me returns Admin role', me.roles?.includes('Admin'))
@@ -121,7 +135,7 @@ const holderNow = await (await send('GET', `/api/employees/${holder.id}`, token)
 check('employee records the account id', guid.test(holderNow.userId) && holderNow.withAccount === true)
 
 const signIn = () => call('/api/auth/login', { body: { email: holderInput.email, password: userPassword } })
-const employee = await (await signIn()).json()
+const employee = { token: tokenFrom(await signIn()) }
 check('employee role cannot create accounts (403)', (await send('POST', account, employee.token, { password: userPassword, roleId: roleId('Admin') })).status === 403)
 check('employee role cannot read roles (403)', (await send('GET', '/api/roles', employee.token)).status === 403)
 
@@ -146,7 +160,7 @@ check('weak password refuses the new employee (400)', (await send('POST', '/api/
 check('account without a role is 400', (await send('POST', '/api/employees', token, { ...weak, account: { password: hrPassword, roleId: null } })).status === 400)
 const withAccount = await send('POST', '/api/employees', token, { ...weak, account: { password: hrPassword, roleId: roleId('HR') } })
 check('employee and account are created together (201)', withAccount.status === 201 && guid.test((await withAccount.json()).userId))
-const hr = await (await call('/api/auth/login', { body: { email: weak.email, password: hrPassword } })).json()
+const hr = await session({ email: weak.email, password: hrPassword })
 check('the new account can sign in', typeof hr.token === 'string')
 check('HR cannot hand out accounts (403)', (await send('POST', '/api/employees', hr.token, together('SMOKE-H2', 'h2@gendiesel.local', { account: { password: hrPassword, roleId: roleId('Admin') } }))).status === 403)
 check('HR can still add an employee (201)', (await send('POST', '/api/employees', hr.token, together('SMOKE-H3', 'h3@gendiesel.local'))).status === 201)
@@ -241,7 +255,7 @@ check('deactivated form hidden by default', !activeForms.items.some((f) => f.id 
 check('employee role cannot read manpower forms (403)', (await send('GET', '/api/manpower-forms', employee.token)).status === 403)
 check('employee role cannot submit manpower forms (403)', (await send('POST', '/api/manpower-forms', employee.token, request)).status === 403)
 await send('POST', '/api/employees', token, { ...hire('SMOKE-M', 'Manny', 'Reyes', 'smoke.manager@gendiesel.local'), account: { password: hrPassword, roleId: roleId('Manager') } })
-const manager = await (await call('/api/auth/login', { body: { email: 'smoke.manager@gendiesel.local', password: hrPassword } })).json()
+const manager = await session({ email: 'smoke.manager@gendiesel.local', password: hrPassword })
 check('manager can read manpower forms', (await send('GET', '/api/manpower-forms', manager.token)).status === 200)
 check('manager cannot read employees (403)', (await send('GET', '/api/employees', manager.token)).status === 403)
 const listen = async (accessToken) => {
@@ -262,6 +276,22 @@ check('admin and HR are notified of a new request', toAdmin === 'New manpower re
 check('the notification is for admin and HR only', toManager === '')
 await Promise.all(listeners.map((listener) => listener.hub.stop()))
 check('built-in Manager role cannot be deactivated (400)', (await send('DELETE', `/api/roles/${roleId('Manager')}`, token)).status === 400)
+
+// The salary budget is for HR only
+const budgeted = await (await send('POST', '/api/manpower-forms', hr.token, { jobTitle: 'Smoke Budget', annualSalaryBudget: 480000.5 })).json()
+const budgetPath = `/api/manpower-forms/${budgeted.id}`
+const budgetSeenBy = async (who) => (await (await send('GET', budgetPath, who)).json()).annualSalaryBudget
+check('HR sets and reads the salary budget', budgeted.annualSalaryBudget === 480000.5 && (await budgetSeenBy(hr.token)) === 480000.5)
+check('admin and manager do not see the budget', (await budgetSeenBy(token)) === null && (await budgetSeenBy(manager.token)) === null)
+const budgetList = await (await send('GET', '/api/manpower-forms?search=Smoke%20Budget', manager.token)).json()
+check('the list hides the budget too', budgetList.items.length === 1 && budgetList.items[0].annualSalaryBudget === null)
+await send('PUT', budgetPath, manager.token, { jobTitle: 'Smoke Budget', status: 'Approved', isActive: true, annualSalaryBudget: 1 })
+check('a manager update leaves the budget alone', (await budgetSeenBy(hr.token)) === 480000.5)
+const ignored = await (await send('POST', '/api/manpower-forms', manager.token, { jobTitle: 'Smoke No Budget', annualSalaryBudget: 99 })).json()
+check('a budget from a manager is ignored', (await (await send('GET', `/api/manpower-forms/${ignored.id}`, hr.token)).json()).annualSalaryBudget === null)
+check('negative budget is 400', (await send('POST', '/api/manpower-forms', hr.token, { jobTitle: 'x', annualSalaryBudget: -1 })).status === 400)
+const budgetLogs = (await (await send('GET', '/api/audit-logs?search=manpower-forms&rowsPerPage=100', token)).json()).items.filter((a) => a.requestBody?.includes('Smoke Budget'))
+check('the audit log masks the budget', budgetLogs.length > 0 && budgetLogs.every((a) => !a.requestBody.includes('480000') && a.requestBody.includes('"***"')))
 
 const before = await (await send('GET', '/api/dashboard', token)).json()
 const dashDept = await (await send('POST', '/api/departments', token, { name: 'Smoke Dash Dept' })).json()

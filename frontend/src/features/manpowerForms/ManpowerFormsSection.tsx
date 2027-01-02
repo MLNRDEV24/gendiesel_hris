@@ -11,7 +11,9 @@ const statusTones: Record<ManpowerFormStatus, Tone> = {
   Rejected: 'danger',
 }
 
-export function ManpowerFormsSection() {
+const pesos = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })
+
+export function ManpowerFormsSection({ isHr }: { isHr: boolean }) {
   const navigate = useNavigate()
   const update = manpowerFormHooks.useUpdate()
   const remove = manpowerFormHooks.useRemove()
@@ -24,6 +26,12 @@ export function ManpowerFormsSection() {
   const columns: Column<ManpowerForm>[] = [
     { header: 'Job title', cell: (f) => f.jobTitle },
     { header: 'Description', cell: (f) => f.description, wrap: true },
+    ...(isHr
+      ? [{
+          header: 'Annual salary budget',
+          cell: (f: ManpowerForm) => (f.annualSalaryBudget === null ? '' : pesos.format(f.annualSalaryBudget)),
+        }]
+      : []),
     { header: 'Status', cell: (f) => <Badge tone={statusTones[f.status]}>{f.status}</Badge> },
     { header: 'Created', cell: (f) => new Date(f.dateCreated).toLocaleDateString() },
     {

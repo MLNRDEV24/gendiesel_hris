@@ -10,6 +10,8 @@ export interface ManpowerFormInput {
   description: string | null
   status: ManpowerFormStatus
   isActive: boolean
+  /** In pesos. Blank for everyone but HR. */
+  annualSalaryBudget: number | null
 }
 
 export interface ManpowerForm extends ManpowerFormInput {

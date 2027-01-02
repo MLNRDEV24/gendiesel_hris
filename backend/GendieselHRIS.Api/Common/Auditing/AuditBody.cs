@@ -8,11 +8,14 @@ public static class AuditBody
 {
     private const int MaxBytes = 32 * 1024;
 
-    /// <summary>Property names containing any of these have their values masked.</summary>
-    private static readonly string[] Secrets = ["password", "token", "secret"];
+    /// <summary>
+    /// Property names containing any of these have their values masked. The salary budget is for HR
+    /// only, and admins read the log.
+    /// </summary>
+    private static readonly string[] Secrets = ["password", "token", "secret", "salary", "budget"];
 
     /// <summary>
-    /// The JSON body with secrets masked, leaving the request readable by the endpoint. Null when
+    /// The JSON body with private values masked, leaving the request readable by the endpoint. Null when
     /// there is no JSON body, or it cannot be parsed: unchecked text could hold a password.
     /// </summary>
     public static async Task<string?> ReadAsync(HttpRequest request)

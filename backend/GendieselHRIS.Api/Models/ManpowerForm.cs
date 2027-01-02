@@ -15,5 +15,7 @@ public class ManpowerForm : BaseEntity
 {
     public string JobTitle { get; set; } = string.Empty;
     public string? Description { get; set; }
+    /// <summary>In pesos, for a year. Only HR may see or set it.</summary>
+    public decimal? AnnualSalaryBudget { get; set; }
     public ManpowerFormStatus Status { get; set; } = ManpowerFormStatus.Pending;
 }

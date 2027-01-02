@@ -70,6 +70,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             form.Property(f => f.JobTitle).HasMaxLength(150).IsRequired();
             form.Property(f => f.Description).HasMaxLength(2000);
+            form.Property(f => f.AnnualSalaryBudget).HasPrecision(14, 2);
             // Stored as text so the table stays readable and reordering the enum is safe.
             form.Property(f => f.Status).HasConversion<string>().HasMaxLength(20);
         });

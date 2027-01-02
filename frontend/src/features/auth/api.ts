@@ -5,11 +5,6 @@ export interface Credentials {
   password: string
 }
 
-export interface AccessToken {
-  token: string
-  expiresAtUtc: string
-}
-
 export interface CurrentUser {
   id: string
   email: string
@@ -18,7 +13,18 @@ export interface CurrentUser {
   roles: string[]
 }
 
-export const login = async (credentials: Credentials) =>
-  (await api.post<AccessToken>('/auth/login', credentials)).data
+export const login = async (credentials: Credentials) => {
+  await api.post('/auth/login', credentials)
+}
 
-export const getCurrentUser = async () => (await api.get<CurrentUser>('/auth/me')).data
+export const logoutSession = async () => {
+  await api.post('/auth/logout')
+}
+
+/** Null when nobody is signed in. */
+export const getCurrentUser = async () => {
+  const response = await api.get<CurrentUser>('/auth/me', {
+    validateStatus: (status) => status === 200 || status === 401,
+  })
+  return response.status === 200 ? response.data : null
+}

@@ -14,6 +14,7 @@ namespace GendieselHRIS.Api.Common.Auditing;
 public class AuditLogMiddleware(RequestDelegate next, IServiceScopeFactory scopes, ILogger<AuditLogMiddleware> logger)
 {
     private const string LoginPath = "/api/auth/login";
+    private const string LogoutPath = "/api/auth/logout";
 
     public async Task InvokeAsync(HttpContext context)
     {
@@ -90,7 +91,9 @@ public class AuditLogMiddleware(RequestDelegate next, IServiceScopeFactory scope
 
             db.AuditLogs.Add(new AuditLog
             {
-                Action = isLogin ? "Login" : ActionFor(request.Method)!,
+                Action = isLogin ? "Login"
+                    : request.Path.Equals(LogoutPath, StringComparison.OrdinalIgnoreCase) ? "Logout"
+                    : ActionFor(request.Method)!,
                 Method = request.Method,
                 Path = Limit(request.Path.Value!, 500),
                 StatusCode = status,

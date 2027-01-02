@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using GendieselHRIS.Api.Common;
 using GendieselHRIS.Api.Common.Auth;
 using GendieselHRIS.Api.Common.Persistence;
@@ -23,9 +24,10 @@ public class GetManpowerFormByIdEndpoint : IEndpoint
 {
     public void Map(IEndpointRouteBuilder app) =>
         app.MapGet("/api/manpower-forms/{id:guid}",
-            async Task<Results<Ok<ManpowerFormResponse>, NotFound>> (Guid id, ISender sender, CancellationToken ct) =>
+            async Task<Results<Ok<ManpowerFormResponse>, NotFound>> (
+                Guid id, ClaimsPrincipal user, ISender sender, CancellationToken ct) =>
                 await sender.Send(new GetManpowerFormByIdQuery(id), ct) is { } form
-                    ? TypedResults.Ok(form)
+                    ? TypedResults.Ok(form.For(user))
                     : TypedResults.NotFound())
             .RequireAuthorization(policy => policy.RequireRole(Roles.ManpowerForms));
 }

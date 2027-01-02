@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using GendieselHRIS.Api.Common;
 using GendieselHRIS.Api.Common.Auth;
 using GendieselHRIS.Api.Common.Pagination;
@@ -38,11 +39,16 @@ public class GetManpowerFormsEndpoint : IEndpoint
         app.MapGet("/api/manpower-forms",
             async Task<Ok<PagedResult<ManpowerFormResponse>>> (
                 ISender sender,
+                ClaimsPrincipal user,
                 CancellationToken ct,
                 bool includeInactive = false,
                 string? search = null,
                 int page = 1,
                 int rowsPerPage = PaginationService.DefaultRowsPerPage) =>
-                TypedResults.Ok(await sender.Send(new GetManpowerFormsQuery(includeInactive, search, page, rowsPerPage), ct)))
+            {
+                var query = new GetManpowerFormsQuery(includeInactive, search, page, rowsPerPage);
+                var result = await sender.Send(query, ct);
+                return TypedResults.Ok(result with { Items = result.Items.Select(form => form.For(user)).ToList() });
+            })
             .RequireAuthorization(policy => policy.RequireRole(Roles.ManpowerForms));
 }
