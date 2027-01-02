@@ -26,7 +26,9 @@ export function LeaveRequestsSection({ canManage, employeeId }: Props) {
   const remove = leaveRequestHooks.useRemove()
   const approve = useMutation({
     mutationFn: approveForLeave,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['leaveRequests'] }),
+    // Approving takes days off the balance too.
+    onSuccess: () => Promise.all(['leaveRequests', 'leaveBalances']
+      .map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
   })
 
   const resetErrors = () => {
@@ -40,8 +42,13 @@ export function LeaveRequestsSection({ canManage, employeeId }: Props) {
     { header: 'Leave type', cell: (f) => f.leaveTypeTitle },
     {
       header: 'Leave dates',
-      // A date's own status is only worth showing when it differs from the request's.
-      cell: (f) => f.dates.map((d) => (d.status === f.status ? day(d.date) : `${day(d.date)} (${d.status})`)).join(', '),
+      // A date's own status is only worth showing when it differs from the request's. LWOP is leave without pay.
+      cell: (f) => f.dates
+        .map((d) => {
+          const note = d.isUnpaid ? 'LWOP' : d.status === f.status ? '' : d.status
+          return note ? `${day(d.date)} (${note})` : day(d.date)
+        })
+        .join(', '),
       wrap: true,
     },
     { header: 'Status', cell: (f) => <Badge tone={tones[f.status] ?? 'neutral'}>{f.status}</Badge> },
@@ -59,6 +66,9 @@ export function LeaveRequestsSection({ canManage, employeeId }: Props) {
         // Admins and HR change any request; others only their own, while it is pending.
         const mayChange = canManage || (pending && f.employeeId === employeeId)
 
+        // Leave without pay is a record that cannot be deleted.
+        const hasLwop = f.dates.some((d) => d.isUnpaid)
+
         return (
           <div className="flex gap-x-2">
             {mayApprove && (
@@ -71,6 +81,7 @@ export function LeaveRequestsSection({ canManage, employeeId }: Props) {
             {mayChange && (
               <RowActions
                 isActive={f.isActive}
+                locked={hasLwop}
                 onEdit={() => void navigate(`/leave-requests/${f.id}/edit`)}
                 onDeactivate={() => { resetErrors(); remove.mutate(f.id) }}
                 onRestore={() => { resetErrors(); update.mutate({ id: f.id, input: { ...f, isActive: true } }) }}

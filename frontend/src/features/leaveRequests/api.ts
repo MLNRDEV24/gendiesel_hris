@@ -9,6 +9,8 @@ export interface LeaveDate {
   date: string
   status: string
   notes: string | null
+  /** Approved as leave without pay. Set by the server. */
+  isUnpaid?: boolean
 }
 
 export interface LeaveRequestInput {
@@ -35,7 +37,8 @@ export interface LeaveRequest extends LeaveRequestInput {
 
 export const leaveRequestsApi = createCrudApi<LeaveRequest, LeaveRequestInput>('/leave-request-forms')
 
-export const leaveRequestHooks = createCrudHooks('leaveRequests', leaveRequestsApi)
+// A change to an approved request changes the balance too.
+export const leaveRequestHooks = createCrudHooks('leaveRequests', leaveRequestsApi, ['leaveBalances'])
 
 export const approveForLeave = async ({ id, employeeId }: { id: string; employeeId: string }) => {
   await api.post(`/leave-request-forms/${id}/approve`, { employeeId })

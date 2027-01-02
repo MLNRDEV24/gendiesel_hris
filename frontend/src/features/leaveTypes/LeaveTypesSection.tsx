@@ -29,6 +29,8 @@ export function LeaveTypesSection({ canManage }: { canManage: boolean }) {
       cell: (l) => (
         <RowActions
           isActive={l.isActive}
+          // Unpaid leave (LWOP) cannot be deleted.
+          locked={!l.isPaid && l.isActive}
           onEdit={() => void navigate(`/leave-types/${l.id}/edit`)}
           onDeactivate={() => { resetErrors(); remove.mutate(l.id) }}
           onRestore={() => {

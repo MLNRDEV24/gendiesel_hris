@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GendieselHRIS.Api.Features.LeaveRequestForms;
 
-public record LeaveDateResponse(Guid Id, DateOnly Date, string Status, string? Notes);
+public record LeaveDateResponse(Guid Id, DateOnly Date, string Status, string? Notes, bool IsUnpaid);
 
 public record LeaveRequestFormResponse(
     Guid Id,
@@ -27,7 +27,7 @@ public record LeaveRequestFormResponse(
             f.LeaveTypeId, f.LeaveType.Title, f.Status, f.Notes, f.DateFiled, f.IsActive, f.DateCreated, f.DateUpdated,
             f.Dates.Where(d => d.IsActive)
                 .OrderBy(d => d.Date)
-                .Select(d => new LeaveDateResponse(d.Id, d.Date, d.Status, d.Notes))
+                .Select(d => new LeaveDateResponse(d.Id, d.Date, d.Status, d.Notes, d.IsUnpaid))
                 .ToList());
 }
 

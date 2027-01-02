@@ -125,7 +125,12 @@ employee's manager, all in one transaction. A signed-in manager also gets it at 
 `ApproveForLeaveAsync` approves a pending request after checking that the employee is active and the
 request is theirs. The employee's manager (the Manager field on their record), HR or an admin may do it.
 People see their own requests; managers also see those of people who report to them. The owner can
-change or cancel a request only while it is pending. Approving does not yet deduct from the leave balance.
+change or cancel a request only while it is pending.
+
+Approving takes one day off the balance for each approved date of a paid type; cancelling or rejecting
+the request gives it back. A date the balance cannot cover, and any date of an unpaid type, is recorded as
+leave without pay (LWOP). A request with LWOP on it cannot be deleted or un-approved, and an unpaid leave
+type cannot be deleted. A paid type needs a balance for the employee before it can be approved.
 
 ## Page views
 

@@ -86,6 +86,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             date.Property(d => d.Notes).HasMaxLength(500);
             date.HasIndex(d => new { d.LeaveRequestFormId, d.Date }).IsUnique();
             date.HasOne(d => d.LeaveRequestForm).WithMany(f => f.Dates).HasForeignKey(d => d.LeaveRequestFormId);
+            date.HasOne<LeaveBalance>().WithMany().HasForeignKey(d => d.ChargedBalanceId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Notification>(notification =>

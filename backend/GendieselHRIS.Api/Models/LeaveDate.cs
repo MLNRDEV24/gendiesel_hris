@@ -9,4 +9,8 @@ public class LeaveDate : BaseEntity
     /// <summary>One of the <see cref="LeaveStatus"/> values.</summary>
     public string Status { get; set; } = LeaveStatus.Pending;
     public string? Notes { get; set; }
+    /// <summary>The balance one day was taken off for this date, if any, to give it back to.</summary>
+    public Guid? ChargedBalanceId { get; set; }
+    /// <summary>Approved as leave without pay (LWOP). Once set it stays.</summary>
+    public bool IsUnpaid { get; set; }
 }

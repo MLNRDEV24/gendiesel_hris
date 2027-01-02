@@ -16,7 +16,7 @@ public record UpdateLeaveTypeRequest(
 public record UpdateLeaveTypeCommand(Guid Id, string Title, bool IsPaid, bool IsActive)
     : IRequest<UpdateLeaveTypeResult>;
 
-public record UpdateLeaveTypeResult(LeaveTypeResponse? LeaveType, bool TitleTaken = false);
+public record UpdateLeaveTypeResult(LeaveTypeResponse? LeaveType, string? Conflict = null);
 
 public class UpdateLeaveTypeHandler(AppDbContext db)
     : IRequestHandler<UpdateLeaveTypeCommand, UpdateLeaveTypeResult>
@@ -29,7 +29,14 @@ public class UpdateLeaveTypeHandler(AppDbContext db)
 
         var title = request.Title.Trim();
         if (await db.LeaveTypes.AnyAsync(l => l.Title == title && l.Id != request.Id, cancellationToken))
-            return new(null, TitleTaken: true);
+            return new(null, "A leave type with that title already exists.");
+
+        // Leave without pay cannot be deleted, nor turned into paid leave once someone has asked for it.
+        if (!leaveType.IsPaid && !request.IsPaid
+            ? leaveType.IsActive && !request.IsActive
+            : !leaveType.IsPaid && (!request.IsActive
+                || await db.LeaveRequestForms.AnyAsync(f => f.LeaveTypeId == leaveType.Id, cancellationToken)))
+            return new(null, "Leave without pay cannot be deleted or changed to paid once it is in use.");
 
         leaveType.Title = title;
         leaveType.IsPaid = request.IsPaid;
@@ -50,9 +57,8 @@ public class UpdateLeaveTypeEndpoint : IEndpoint
                 var result = await sender.Send(
                     new UpdateLeaveTypeCommand(id, request.Title, request.IsPaid!.Value, request.IsActive!.Value), ct);
 
-                if (result.TitleTaken)
-                    return TypedResults.Problem("A leave type with that title already exists.",
-                        statusCode: StatusCodes.Status409Conflict);
+                if (result.Conflict is { } conflict)
+                    return TypedResults.Problem(conflict, statusCode: StatusCodes.Status409Conflict);
 
                 return result.LeaveType is null ? TypedResults.NotFound() : TypedResults.Ok(result.LeaveType);
             })

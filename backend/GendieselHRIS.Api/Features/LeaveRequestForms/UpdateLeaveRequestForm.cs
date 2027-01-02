@@ -32,6 +32,8 @@ public class UpdateLeaveRequestFormHandler(AppDbContext db)
         UpdateLeaveRequestFormCommand command, CancellationToken cancellationToken)
     {
         var (id, request, caller) = command;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.LockRequestAsync(id, cancellationToken);
         var form = await db.LeaveRequestForms.Include(f => f.Dates)
             .FirstOrDefaultAsync(f => f.Id == id, cancellationToken);
         if (form is null)
@@ -56,22 +58,53 @@ public class UpdateLeaveRequestFormHandler(AppDbContext db)
         if (LeaveDateRules.Problem(request.Dates) is { } problem)
             return Outcome<LeaveRequestFormResponse>.Invalid(problem);
 
+        if (RemovesLwop(form, request, employeeId, caller.ManagesAll))
+            return Outcome<LeaveRequestFormResponse>.Conflict(LeaveDeduction.LwopLocked);
+
         form.EmployeeId = employeeId;
         form.LeaveTypeId = request.LeaveTypeId!.Value;
         form.Notes = request.Notes?.Trim();
+        var newStatus = caller.ManagesAll && request.Status is not null && request.Status != form.Status;
         if (caller.ManagesAll)
         {
             form.Status = request.Status ?? form.Status;
             form.IsActive = request.IsActive ?? form.IsActive;
         }
-        SetDates(form, request.Dates, caller.ManagesAll);
+        SetDates(form, request.Dates, caller.ManagesAll, newStatus);
+        if (await db.SettleAsync(form, cancellationToken) is { } refused)
+            return Outcome<LeaveRequestFormResponse>.Conflict(refused);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return new(await db.GetSavedRequestAsync(form.Id, cancellationToken));
     }
 
-    /// <summary>A date taken off is kept as inactive, and comes back if it is listed again.</summary>
-    private static void SetDates(LeaveRequestForm form, List<LeaveDateInput> inputs, bool takeStatus)
+    /// <summary>
+    /// Whether the change would take leave without pay off the record: by dropping or un-approving one of
+    /// its dates, cancelling or un-approving the request, or moving it to another person or leave type.
+    /// </summary>
+    private static bool RemovesLwop(
+        LeaveRequestForm form, UpdateLeaveRequestFormRequest request, Guid employeeId, bool managesAll)
+    {
+        var lwop = form.Dates.Where(d => d.IsUnpaid).ToList();
+        if (lwop.Count == 0)
+            return false;
+
+        return !managesAll
+            || employeeId != form.EmployeeId
+            || request.LeaveTypeId != form.LeaveTypeId
+            || request.Status is not (null or LeaveStatus.Approved)
+            || request.IsActive == false
+            || lwop.Any(date => !request.Dates.Any(
+                input => input.Date == date.Date && input.Status is null or LeaveStatus.Approved));
+    }
+
+    /// <summary>
+    /// A date taken off is kept as inactive, and comes back if it is listed again. A date sent without a
+    /// status follows the request's when that has just changed, or when the date is new or back again.
+    /// </summary>
+    private static void SetDates(
+        LeaveRequestForm form, List<LeaveDateInput> inputs, bool takeStatus, bool newStatus)
     {
         var wanted = inputs.ToDictionary(input => input.Date!.Value);
         foreach (var date in form.Dates)
@@ -83,7 +116,7 @@ public class UpdateLeaveRequestFormHandler(AppDbContext db)
             }
 
             if (takeStatus)
-                date.Status = input.Status ?? date.Status;
+                date.Status = input.Status ?? (newStatus || !date.IsActive ? form.Status : date.Status);
             else if (!date.IsActive)
                 date.Status = LeaveStatus.Pending;
             date.Notes = input.Notes?.Trim();

@@ -104,6 +104,11 @@ function LeaveRequestFields({ canManage, existing, busy, onSubmit, onCancel }: F
 
       <fieldset className="flex flex-col gap-3 sm:col-span-2">
         <legend className="mb-2 text-sm font-semibold text-foreground">Leave dates</legend>
+        {existing?.dates.some((d) => d.isUnpaid) && (
+          <p className="text-sm text-muted-foreground-1">
+            This request has leave without pay (LWOP), so those dates cannot be removed.
+          </p>
+        )}
         {dates.map((row, index) => (
           <div key={row.id} className="flex flex-wrap items-start gap-3">
             <TextField label="Date" type="date" required error={errors.dates?.[index]?.date?.message}
@@ -116,7 +121,8 @@ function LeaveRequestFields({ canManage, existing, busy, onSubmit, onCancel }: F
                 {...register(`dates.${index}.notes`)} />
             </div>
             <Button variant="danger" className="mt-7" aria-label={`Remove date ${index + 1}`} title="Remove date"
-              disabled={dates.length === 1} onClick={() => remove(index)}>
+              disabled={dates.length === 1 || existing?.dates.some((d) => d.isUnpaid && d.date === row.date)}
+              onClick={() => remove(index)}>
               <Trash2 className="size-4" aria-hidden />
             </Button>
           </div>

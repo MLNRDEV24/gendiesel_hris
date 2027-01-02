@@ -359,6 +359,9 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ChargedBalanceId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
@@ -369,6 +372,9 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsUnpaid")
                         .HasColumnType("boolean");
 
                     b.Property<Guid>("LeaveRequestFormId")
@@ -384,6 +390,8 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ChargedBalanceId");
 
                     b.HasIndex("LeaveRequestFormId", "Date")
                         .IsUnique();
@@ -799,6 +807,11 @@ namespace GendieselHRIS.Api.Common.Persistence.Migrations
 
             modelBuilder.Entity("GendieselHRIS.Api.Models.LeaveDate", b =>
                 {
+                    b.HasOne("GendieselHRIS.Api.Models.LeaveBalance", null)
+                        .WithMany()
+                        .HasForeignKey("ChargedBalanceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("GendieselHRIS.Api.Models.LeaveRequestForm", "LeaveRequestForm")
                         .WithMany("Dates")
                         .HasForeignKey("LeaveRequestFormId")

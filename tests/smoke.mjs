@@ -323,7 +323,10 @@ check('leave type without isPaid is 400', (await send('POST', '/api/leave-types'
 const leavePath = `/api/leave-types/${vacation.id}`
 const unpaid = await (await send('PUT', leavePath, token, { ...leave, isPaid: false, isActive: true })).json()
 check('update leave type', unpaid.isPaid === false && unpaid.dateUpdated !== null)
+check('an unpaid leave type cannot be deleted (409)', (await send('DELETE', leavePath, token)).status === 409)
+check('nor deactivated by an update (409)', (await send('PUT', leavePath, token, { ...leave, isPaid: false, isActive: false })).status === 409)
 check('paid flag survives a reload', (await (await send('GET', leavePath, token)).json()).isPaid === false)
+await send('PUT', leavePath, token, { ...leave, isPaid: true, isActive: true })
 check('leave type search', (await find('/api/leave-types', 'VACAT')).totalCount === 1)
 check('employee role can list leave types', (await send('GET', '/api/leave-types', employee.token)).status === 200)
 check('employee role cannot create leave types (403)', (await send('POST', '/api/leave-types', employee.token, { title: 'Nope', isPaid: true })).status === 403)
@@ -357,6 +360,7 @@ const auditInput = { title: 'Smoke Audit Leave', isPaid: true, password: 'Never-
 const audited = await (await send('POST', '/api/leave-types', token, auditInput)).json()
 await send('GET', `/api/leave-types/${audited.id}`, token)
 await send('PUT', `/api/leave-types/${audited.id}`, token, { title: 'Smoke Audit Leave', isPaid: false, isActive: true })
+await send('PUT', `/api/leave-types/${audited.id}`, token, { title: 'Smoke Audit Leave', isPaid: true, isActive: true })
 await send('DELETE', `/api/leave-types/${audited.id}`, employee.token)
 await send('DELETE', `/api/leave-types/${audited.id}`, token)
 await new Promise((resolve) => setTimeout(resolve, 1500))
@@ -366,7 +370,7 @@ check('audit log records read, update and delete', Boolean(logged('Read', 200) &
 check('audit log records a refused delete', Boolean(logged('Delete', 403)))
 check('audit entry names the user', guid.test(logged('Delete', 204)?.userId) && logged('Delete', 204).userEmail === email)
 check('audit entry names the employee', guid.test(logged('Delete', 403)?.employeeId))
-check('audit entry keeps the JSON body', JSON.parse(logged('Update', 200).requestBody).isPaid === false)
+check('audit entry keeps the JSON body', logs.some((a) => a.action === 'Update' && JSON.parse(a.requestBody).isPaid === false))
 const everything = (await find('/api/audit-logs', 'leave-types')).items
 const create = everything.find((a) => a.action === 'Create' && a.statusCode === 201 && a.requestBody.includes('Smoke Audit'))
 check('audit log records a create with secrets masked', create?.requestBody.includes('"password":"***"') && !create.requestBody.includes('ever-store') && !create.requestBody.includes('Never-Store'))
@@ -450,11 +454,20 @@ check('nobody approves their own as an employee (403)', (await approve(employee.
 check('another employee id does not find the request (404)', (await approve(token, boss.id)).status === 404)
 const approved = await (await approve(bossSession.token)).json()
 check('the manager approves it, dates and all', approved.status === 'Approved' && approved.dates.every((d) => d.status === 'Approved'))
+const daysLeft = async (id = balance.id) => (await (await send('GET', `/api/leave-balances/${id}`, token)).json()).availableBalance
+check('approval takes the days off the balance', await daysLeft() === 3.5 && approved.dates.every((d) => !d.isUnpaid))
 check('approving twice is 409', (await approve(bossSession.token)).status === 409)
 check('an approved request cannot be changed by its owner (409)', (await send('PUT', requestPath, employee.token, change)).status === 409)
 check('or cancelled by them (409)', (await send('DELETE', requestPath, employee.token)).status === 409)
 const again = await (await send('PUT', requestPath, token, { ...change, dates: [{ date: '2027-03-01' }, { date: '2027-03-02' }] })).json()
 check('HR can put a removed date back', again.dates.map((d) => d.date).join() === '2027-03-01,2027-03-02')
+check('changing dates of approved leave keeps the balance right', await daysLeft() === 3.5)
+await send('PUT', requestPath, token, { ...change, status: 'Rejected', dates: again.dates })
+check('rejecting gives the days back', await daysLeft() === 5.5)
+await send('PUT', requestPath, token, { ...change, status: 'Approved', dates: again.dates.map((d) => ({ date: d.date, status: 'Approved' })) })
+check('approving again takes them once', await daysLeft() === 3.5)
+check('cancelling approved leave (204)', (await send('DELETE', requestPath, token)).status === 204)
+check('gives the days back too', await daysLeft() === 5.5)
 
 const theirs = await (await send('POST', forms, token, { ...apply, status: undefined })).json()
 check('HR and admins file for anyone', theirs.employeeId === boss.id)
@@ -468,5 +481,40 @@ check('the owner cancels a pending request (204)', (await send('DELETE', `${form
 
 check('marking notifications read (204)', (await send('POST', '/api/notifications/read', bossSession.token, {})).status === 204)
 check('leaves none unread', (await (await send('GET', '/api/notifications', bossSession.token)).json()).every((n) => n.isRead))
-check('leave requests search by leave type', (await find(forms, 'smoke sick')).totalCount >= 2)
+check('leave requests search by leave type', (await find(forms, 'smoke sick')).totalCount >= 1)
+
+// Leave without pay: what the balance cannot cover, and anything of an unpaid type.
+await send('PUT', `/api/leave-balances/${balance.id}`, token, { ...balanceInput, availableBalance: 1.5, isActive: true })
+const approveForm = async (body) => {
+  const made = await (await send('POST', forms, employee.token, body)).json()
+  return { made, response: await send('POST', `${forms}/${made.id}/approve`, bossSession.token, { employeeId: holder.id }) }
+}
+const dates = (...days) => days.map((day) => ({ date: `2027-06-0${day}` }))
+const short = await approveForm({ leaveTypeId: sickLeave.id, dates: dates(1, 2, 3) })
+const partly = await short.response.json()
+check('days the balance cannot cover are without pay', partly.dates.map((d) => d.isUnpaid).join() === 'false,true,true' && await daysLeft() === 0.5)
+const lwopPath = `${forms}/${partly.id}`
+check('leave without pay cannot be deleted, even by an admin (409)', (await send('DELETE', lwopPath, token)).status === 409)
+const lwopChange = { leaveTypeId: sickLeave.id, dates: dates(1, 2, 3) }
+check('nor rejected (409)', (await send('PUT', lwopPath, token, { ...lwopChange, status: 'Rejected' })).status === 409)
+check('nor deactivated (409)', (await send('PUT', lwopPath, token, { ...lwopChange, isActive: false })).status === 409)
+check('nor have its dates removed (409)', (await send('PUT', lwopPath, token, { ...lwopChange, dates: dates(1) })).status === 409)
+check('but its notes can still change', (await send('PUT', lwopPath, token, { ...lwopChange, notes: 'Seen by payroll' })).status === 200 && await daysLeft() === 0.5)
+
+const lwopType = await (await send('POST', '/api/leave-types', token, { title: 'Smoke LWOP', isPaid: false })).json()
+const unpaidLeave = await approveForm({ leaveTypeId: lwopType.id, dates: dates(8) })
+const unpaidForm = await unpaidLeave.response.json()
+check('unpaid leave needs no balance and is recorded as LWOP', unpaidForm.dates[0].isUnpaid === true)
+check('a used unpaid type cannot be made paid (409)', (await send('PUT', `/api/leave-types/${lwopType.id}`, token, { title: 'Smoke LWOP', isPaid: true, isActive: true })).status === 409)
+
+const noBalanceType = await (await send('POST', '/api/leave-types', token, { title: 'Smoke Unset', isPaid: true })).json()
+const noBalance = await approveForm({ leaveTypeId: noBalanceType.id, dates: dates(9) })
+check('paid leave without a balance is not approved (409)', noBalance.response.status === 409)
+check('and stays pending', (await (await send('GET', `${forms}/${noBalance.made.id}`, token)).json()).status === 'Pending')
+
+// Two people approving at the same moment take the day once.
+await send('PUT', `/api/leave-balances/${balance.id}`, token, { ...balanceInput, availableBalance: 5, isActive: true })
+const racing = await (await send('POST', forms, employee.token, { leaveTypeId: sickLeave.id, dates: dates(5) })).json()
+const both = await Promise.all([bossSession.token, token].map((as) => send('POST', `${forms}/${racing.id}/approve`, as, { employeeId: holder.id })))
+check('approving twice at once deducts once', both.map((r) => r.status).sort().join() === '200,409' && await daysLeft() === 4)
 }

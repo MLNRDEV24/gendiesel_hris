@@ -88,6 +88,8 @@ public class LeaveRequestService(AppDbContext db, IHubContext<NotificationHub, I
             });
         }
 
+        if (await db.SettleAsync(form, cancellationToken) is { } refused)
+            return Outcome<LeaveRequestFormResponse>.Conflict(refused);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
@@ -113,6 +115,8 @@ public class LeaveRequestService(AppDbContext db, IHubContext<NotificationHub, I
         if (employee is not { IsActive: true })
             return Outcome<LeaveRequestFormResponse>.Invalid("That employee is not active.");
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.LockRequestAsync(id, cancellationToken);
         var form = await db.LeaveRequestForms.Include(f => f.Dates)
             .FirstOrDefaultAsync(f => f.Id == id && f.EmployeeId == employeeId && f.IsActive, cancellationToken);
         if (form is null)
@@ -124,7 +128,10 @@ public class LeaveRequestService(AppDbContext db, IHubContext<NotificationHub, I
         // A date already rejected on its own stays rejected.
         foreach (var date in form.Dates.Where(d => d.IsActive && d.Status == LeaveStatus.Pending))
             date.Status = LeaveStatus.Approved;
+        if (await db.SettleAsync(form, cancellationToken) is { } refused)
+            return Outcome<LeaveRequestFormResponse>.Conflict(refused);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return new(await db.GetSavedRequestAsync(form.Id, cancellationToken));
     }
