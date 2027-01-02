@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 // Tailwind only builds classes it can read in full, so each colour spells them out.
 const colors = {
-  green: 'bg-green-300 text-green-500',
+  green: 'bg-green-100 text-green-500',
   blue: 'bg-blue-600 text-white',
   teal: 'bg-teal-700 text-white',
   rose: 'bg-rose-600 text-white',
