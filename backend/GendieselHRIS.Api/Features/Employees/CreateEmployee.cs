@@ -22,8 +22,10 @@ public record CreateEmployeeRequest(
     DateOnly? HireDate,
     Guid? DepartmentId,
     Guid? PositionId,
-    NewAccount? Account = null)
-    : EmployeeDetails(EmployeeNumber, FirstName, LastName, Email, PhoneNumber, HireDate, DepartmentId, PositionId);
+    NewAccount? Account = null,
+    Guid? ManagerId = null)
+    : EmployeeDetails(EmployeeNumber, FirstName, LastName, Email, PhoneNumber, HireDate, DepartmentId, PositionId,
+        ManagerId);
 
 public record CreateEmployeeCommand(CreateEmployeeRequest Request) : IRequest<CreateEmployeeResult>;
 

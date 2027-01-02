@@ -199,6 +199,12 @@ const path = `/api/employees/${emp.id}`
 check('update with bad email is 400', (await send('PUT', path, token, { ...person, email: 'bad', isActive: true })).status === 400)
 check('update without hire date is 400', (await send('PUT', path, token, { ...person, hireDate: undefined, isActive: true })).status === 400)
 check('update with blank name is 400', (await send('PUT', path, token, { ...person, firstName: ' ', isActive: true })).status === 400)
+const reportsTo = (managerId) => send('PUT', path, token, { ...person, managerId, isActive: true })
+const managed = await (await reportsTo(other.id)).json()
+check('employee records a manager', managed.managerId === other.id && managed.managerName === 'Second Mail')
+check('nobody manages themselves (400)', (await reportsTo(emp.id)).status === 400)
+check('unknown manager is 400', (await reportsTo('00000000-0000-0000-0000-000000000001')).status === 400)
+check('managers cannot form a circle (400)', (await send('PUT', `/api/employees/${other.id}`, token, { ...otherInput, managerId: emp.id, isActive: true })).status === 400)
 const promoted = await (await send('PUT', path, token, { ...person, positionId: lead.id, isActive: true })).json()
 check('update employee', promoted.positionName === 'Smoke Lead' && promoted.dateUpdated !== null)
 check('get employee by id', (await send('GET', path, token)).status === 200)
@@ -288,3 +294,28 @@ check('deactivate onboarding document (204)', (await send('DELETE', documentPath
 const activeDocuments = await (await send('GET', '/api/onboardings', token)).json()
 const allDocuments = await (await send('GET', '/api/onboardings?includeInactive=true', token)).json()
 check('deactivated onboarding document is only inactive', activeDocuments.totalCount === 0 && allDocuments.totalCount === 1)
+
+// Audit log. An entry is saved just after its response is sent, so give the last one a moment.
+const auditInput = { title: 'Smoke Audit Leave', isPaid: true, password: 'Never-Store-1!', nested: { accessToken: 'never-store' } }
+const audited = await (await send('POST', '/api/leave-types', token, auditInput)).json()
+await send('GET', `/api/leave-types/${audited.id}`, token)
+await send('PUT', `/api/leave-types/${audited.id}`, token, { title: 'Smoke Audit Leave', isPaid: false, isActive: true })
+await send('DELETE', `/api/leave-types/${audited.id}`, employee.token)
+await send('DELETE', `/api/leave-types/${audited.id}`, token)
+await new Promise((resolve) => setTimeout(resolve, 1500))
+const logs = (await find('/api/audit-logs', audited.id)).items
+const logged = (action, status) => logs.find((a) => a.action === action && a.statusCode === status)
+check('audit log records read, update and delete', Boolean(logged('Read', 200) && logged('Update', 200) && logged('Delete', 204)))
+check('audit log records a refused delete', Boolean(logged('Delete', 403)))
+check('audit entry names the user', guid.test(logged('Delete', 204)?.userId) && logged('Delete', 204).userEmail === email)
+check('audit entry names the employee', guid.test(logged('Delete', 403)?.employeeId))
+check('audit entry keeps the JSON body', JSON.parse(logged('Update', 200).requestBody).isPaid === false)
+const everything = (await find('/api/audit-logs', 'leave-types')).items
+const create = everything.find((a) => a.action === 'Create' && a.statusCode === 201 && a.requestBody.includes('Smoke Audit'))
+check('audit log records a create with secrets masked', create?.requestBody.includes('"password":"***"') && !create.requestBody.includes('ever-store') && !create.requestBody.includes('Never-Store'))
+const logins = (await (await send('GET', '/api/audit-logs?search=login&rowsPerPage=100', token)).json()).items
+check('audit log records sign-ins without the password', logins.length > 0 && logins.every((a) => a.action === 'Login' && !a.requestBody?.includes(password)))
+check('a failed sign-in is not pinned on the account', logins.some((a) => a.statusCode === 401 && a.userId === null))
+check('audit log searches by response code', (await find('/api/audit-logs', '403')).items.some((a) => a.statusCode === 403))
+check('only an admin reads the audit log (403)', (await send('GET', '/api/audit-logs', hr.token)).status === 403)
+check('audit entries cannot be deleted', (await send('DELETE', `/api/audit-logs/${logs[0].id}`, token)).status >= 400)

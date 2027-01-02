@@ -1,7 +1,7 @@
-import { ArrowLeft } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import type { CrudHooks } from '../helpers/crudHooks'
 import { errorMessage } from '../helpers/errorMessage'
+import { Breadcrumbs } from './Breadcrumbs'
 import { Card } from './Card'
 import { Alert, Spinner } from './Feedback'
 import { FormBuilder, type FormValues, type InputField } from './FormBuilder'
@@ -11,6 +11,8 @@ interface Props<TEntity, TInput, TName extends string> {
   noun: string
   /** The list page to return to. */
   backTo: string
+  /** That page's heading, for the breadcrumbs. */
+  listTitle: string
   hooks: CrudHooks<TEntity, TInput>
   /** The inputs; `existing` is undefined when creating. */
   fields: (existing?: TEntity) => InputField<TName>[]
@@ -21,6 +23,7 @@ interface Props<TEntity, TInput, TName extends string> {
 export function CreateView<TEntity, TInput, TName extends string>({
   noun,
   backTo,
+  listTitle,
   hooks,
   fields,
   toInput,
@@ -47,10 +50,7 @@ export function CreateView<TEntity, TInput, TName extends string>({
 
   return (
     <>
-      <Link to={backTo} className="inline-flex items-center gap-x-1 self-start text-sm text-primary hover:underline">
-        <ArrowLeft className="size-4" aria-hidden />
-        Back to list
-      </Link>
+      <Breadcrumbs items={[{ label: listTitle, to: backTo }, { label: title }]} />
 
       <Card title={title}>
         {error && <Alert>{errorMessage(error)}</Alert>}

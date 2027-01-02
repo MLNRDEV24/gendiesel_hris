@@ -36,6 +36,7 @@ export function ManpowerFormCreateView() {
     <CreateView
       noun="manpower form"
       backTo="/manpower-forms"
+      listTitle="Manpower forms"
       hooks={manpowerFormHooks}
       fields={fields}
       toInput={(values, existing) => ({

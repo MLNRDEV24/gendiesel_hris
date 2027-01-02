@@ -27,6 +27,7 @@ export function OnboardingCreateView() {
     <CreateView
       noun="onboarding document"
       backTo="/onboarding"
+      listTitle="Onboarding documents"
       hooks={onboardingHooks}
       fields={fields}
       toInput={(values, existing) => ({

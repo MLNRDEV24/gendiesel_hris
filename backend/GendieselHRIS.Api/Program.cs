@@ -1,4 +1,5 @@
 using GendieselHRIS.Api.Common;
+using GendieselHRIS.Api.Common.Auditing;
 using GendieselHRIS.Api.Common.Auth;
 using GendieselHRIS.Api.Common.Pagination;
 using GendieselHRIS.Api.Common.Persistence;
@@ -50,6 +51,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.UseAuthentication();
+app.UseMiddleware<AuditLogMiddleware>();
 app.UseAuthorization();
 
 app.MapSliceEndpoints();

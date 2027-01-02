@@ -1,4 +1,4 @@
-import { Bell, BriefcaseBusiness, Building2, CalendarDays, ClipboardList, FileCheck, LayoutDashboard, LifeBuoy, LogOut, Maximize, Minimize, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
+import { Bell, BriefcaseBusiness, Building2, CalendarDays, ClipboardList, FileCheck, LayoutDashboard, LifeBuoy, LogOut, Maximize, Minimize, Menu, ScrollText, PanelLeftClose, PanelLeftOpen, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import logo from '../../assets/gendiesel-logo.png'
@@ -37,6 +37,7 @@ const sections: { label: string; links: NavItem[] }[] = [
     label: 'Administration',
     links: [
       { to: '/roles', label: 'Roles', icon: ShieldCheck, managersOnly: true, adminOnly: true },
+      { to: '/audit-logs', label: 'Audit log', icon: ScrollText, managersOnly: true, adminOnly: true },
     ],
   },
 ]

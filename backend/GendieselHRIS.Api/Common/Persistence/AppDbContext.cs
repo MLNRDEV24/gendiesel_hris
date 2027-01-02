@@ -11,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Position> Positions => Set<Position>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<ManpowerForm> ManpowerForms => Set<ManpowerForm>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
     public DbSet<Onboarding> Onboardings => Set<Onboarding>();
 
@@ -56,6 +57,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             onboarding.HasIndex(o => o.DocumentTitle).IsUnique();
         });
 
+        builder.Entity<AuditLog>(log =>
+        {
+            log.Property(a => a.Action).HasMaxLength(10).IsRequired();
+            log.Property(a => a.Method).HasMaxLength(10).IsRequired();
+            log.Property(a => a.Path).HasMaxLength(500).IsRequired();
+            log.Property(a => a.UserEmail).HasMaxLength(256);
+            log.HasIndex(a => a.DateCreated);
+        });
+
         builder.Entity<ManpowerForm>(form =>
         {
             form.Property(f => f.JobTitle).HasMaxLength(150).IsRequired();
@@ -66,6 +76,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
         builder.Entity<Employee>(employee =>
         {
+            employee.HasOne(e => e.Manager)
+                .WithMany()
+                .HasForeignKey(e => e.ManagerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            employee.ToTable(table => table.HasCheckConstraint("CK_Employees_ManagerId", "\"ManagerId\" <> \"Id\""));
             employee.Property(e => e.EmployeeNumber).HasMaxLength(20).IsRequired().UseCollation(ignoreCase);
             employee.Property(e => e.FirstName).HasMaxLength(100).IsRequired();
             employee.Property(e => e.LastName).HasMaxLength(100).IsRequired();

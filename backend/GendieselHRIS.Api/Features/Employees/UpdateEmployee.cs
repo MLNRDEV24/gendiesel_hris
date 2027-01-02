@@ -17,8 +17,10 @@ public record UpdateEmployeeRequest(
     DateOnly? HireDate,
     Guid? DepartmentId,
     Guid? PositionId,
-    [Required] bool? IsActive)
-    : EmployeeDetails(EmployeeNumber, FirstName, LastName, Email, PhoneNumber, HireDate, DepartmentId, PositionId);
+    [Required] bool? IsActive,
+    Guid? ManagerId = null)
+    : EmployeeDetails(EmployeeNumber, FirstName, LastName, Email, PhoneNumber, HireDate, DepartmentId, PositionId,
+        ManagerId);
 
 public record UpdateEmployeeCommand(Guid Id, UpdateEmployeeRequest Request) : IRequest<SaveEmployeeResult>;
 

@@ -15,7 +15,8 @@ public record EmployeeDetails(
     [Required, PhoneNumberDigits(7), MaxLength(30)] string PhoneNumber,
     [Required] DateOnly? HireDate,
     [Required] Guid? DepartmentId,
-    [Required] Guid? PositionId)
+    [Required] Guid? PositionId,
+    Guid? ManagerId)
 {
     public void ApplyTo(Employee employee)
     {
@@ -27,10 +28,11 @@ public record EmployeeDetails(
         employee.HireDate = HireDate!.Value;
         employee.DepartmentId = DepartmentId!.Value;
         employee.PositionId = PositionId!.Value;
+        employee.ManagerId = ManagerId;
     }
 }
 
-public enum SaveError { None, NotFound, DuplicateNumber, DuplicateEmail, InvalidDepartment, InvalidPosition }
+public enum SaveError { None, NotFound, DuplicateNumber, DuplicateEmail, InvalidDepartment, InvalidPosition, InvalidManager }
 
 public record SaveEmployeeResult(EmployeeResponse? Employee, SaveError Error = SaveError.None);
 
@@ -58,7 +60,35 @@ public static class EmployeeRules
             && !await db.Positions.AnyAsync(p => p.Id == details.PositionId && p.IsActive, cancellationToken))
             return SaveError.InvalidPosition;
 
+        if (details.ManagerId is { } managerId && managerId != existing?.ManagerId
+            && !await db.CanReportToAsync(existing?.Id, managerId, cancellationToken))
+            return SaveError.InvalidManager;
+
         return SaveError.None;
+    }
+
+    /// <summary>
+    /// The manager must be an active employee, and neither the person nor anyone who already reports
+    /// to them, which would make the chain of managers a circle.
+    /// </summary>
+    private static async Task<bool> CanReportToAsync(
+        this AppDbContext db, Guid? employeeId, Guid managerId, CancellationToken cancellationToken)
+    {
+        if (!await db.Employees.AnyAsync(e => e.Id == managerId && e.IsActive, cancellationToken))
+            return false;
+
+        var seen = new HashSet<Guid>();
+        for (Guid? above = managerId; above is { } id && seen.Add(id);)
+        {
+            if (id == employeeId)
+                return false;
+
+            above = await db.Employees.Where(e => e.Id == id)
+                .Select(e => e.ManagerId)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        return true;
     }
 
     public static Task<EmployeeResponse> GetResponseAsync(
@@ -84,6 +114,9 @@ public static class EmployeeProblems
             statusCode: StatusCodes.Status400BadRequest),
         SaveError.InvalidPosition => TypedResults.Problem(
             "Choose an existing, active position.",
+            statusCode: StatusCodes.Status400BadRequest),
+        SaveError.InvalidManager => TypedResults.Problem(
+            "Choose an active employee as manager, not this person or anyone who reports to them.",
             statusCode: StatusCodes.Status400BadRequest),
         _ => throw new InvalidOperationException($"No problem response for {error}.")
     };

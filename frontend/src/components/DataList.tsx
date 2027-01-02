@@ -2,6 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import type { PagedResult, PageParams } from '../helpers/crudApi'
 import { errorMessage } from '../helpers/errorMessage'
 import { useListParams } from '../helpers/useListParams'
+import { Breadcrumbs } from './Breadcrumbs'
 import { DataTable, type Column } from './DataTable'
 import { Alert, Spinner } from './Feedback'
 import { PageHeader } from './PageHeader'
@@ -19,10 +20,12 @@ interface Props<T> {
   add?: { label: string; to: string }
   /** A failed change to one of the rows. */
   error?: Error | null
+  /** For records that are never deactivated. */
+  hideInactiveFilter?: boolean
 }
 
 /** A whole list screen: search, rows per page, the numbered table and the page buttons. */
-export function DataList<T>({ title, hooks, columns, rowKey, emptyText, add, error }: Props<T>) {
+export function DataList<T>({ title, hooks, columns, rowKey, emptyText, add, error, hideInactiveFilter }: Props<T>) {
   const view = useListParams()
   const list = hooks.usePage(view.params)
 
@@ -34,13 +37,15 @@ export function DataList<T>({ title, hooks, columns, rowKey, emptyText, add, err
 
   return (
     <>
+      <Breadcrumbs items={[{ label: title }]} />
       <PageHeader label={title} url={add?.to} buttonLabel={add?.label} />
 
       <div className="flex flex-col gap-4">
         {failure && <Alert>{errorMessage(failure)}</Alert>}
 
         <TableToolbar search={view.search} onSearch={view.setSearch}
-          showInactive={view.showInactive} onShowInactive={view.setShowInactive}
+          showInactive={view.showInactive}
+          onShowInactive={hideInactiveFilter ? undefined : view.setShowInactive}
           rowsPerPage={view.rowsPerPage} onRowsPerPage={view.setRowsPerPage} />
 
         {list.isPending ? (

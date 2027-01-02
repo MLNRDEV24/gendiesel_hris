@@ -4,6 +4,7 @@ import { Button } from './components/Button'
 import { Alert, Spinner } from './components/Feedback'
 import type { CurrentUser } from './features/auth/api'
 import { useAuth } from './features/auth/useAuth'
+import { AuditLogsSection } from './features/auditLogs/AuditLogsSection'
 import { LoginView } from './features/auth/LoginView'
 import { DepartmentCreateView } from './features/departments/DepartmentCreateView'
 import { DepartmentsSection } from './features/departments/DepartmentsSection'
@@ -67,6 +68,7 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
           )}
           {isAdmin && (
             <>
+              <Route path="audit-logs" element={<AuditLogsSection />} />
               <Route path="roles" element={<RolesSection />} />
               <Route path="roles/new" element={<RoleCreateView />} />
               <Route path="roles/:id/edit" element={<RoleCreateView />} />

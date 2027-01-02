@@ -17,6 +17,7 @@ export function PositionCreateView() {
     <CreateView
       noun="position"
       backTo="/positions"
+      listTitle="Positions"
       hooks={positionHooks}
       fields={fields}
       toInput={(values, existing) => ({

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
+import { Breadcrumbs } from '../../components/Breadcrumbs'
 import { Card } from '../../components/Card'
 import { Alert, Spinner } from '../../components/Feedback'
 import { FormBuilder } from '../../components/FormBuilder'
@@ -25,10 +25,7 @@ export function EmployeeAccountView() {
 
   return (
     <>
-      <Link to="/employees" className="inline-flex items-center gap-x-1 self-start text-sm text-primary hover:underline">
-        <ArrowLeft className="size-4" aria-hidden />
-        Back to list
-      </Link>
+      <Breadcrumbs items={[{ label: 'Employees', to: '/employees' }, { label: 'Create account' }]} />
 
       <Card title="Create account">
         {error && <Alert>{errorMessage(error)}</Alert>}

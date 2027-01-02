@@ -21,6 +21,7 @@ export function LeaveTypeCreateView() {
     <CreateView
       noun="leave request type"
       backTo="/leave-types"
+      listTitle="Leave request types"
       hooks={leaveTypeHooks}
       fields={fields}
       toInput={(values, existing) => ({

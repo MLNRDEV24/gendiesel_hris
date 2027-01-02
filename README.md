@@ -89,6 +89,7 @@ the HR role and a Manager role.
 | GET | `/api/leave-types`, `/api/leave-types/{id}` | Signed in |
 | POST, PUT, DELETE | `/api/leave-types`, `/api/leave-types/{id}` | Admin, HR |
 | GET, POST, PUT, DELETE | `/api/roles` | Admin |
+| GET | `/api/audit-logs`, `/api/audit-logs/{id}` | Admin |
 | GET | `/api/dashboard` | Admin, HR |
 | GET | `/api/positions`, `/api/positions/{id}` | any signed-in user |
 | POST, PUT, DELETE | `/api/positions`, `/api/positions/{id}` | Admin, HR |
@@ -98,6 +99,13 @@ the HR role and a Manager role.
 
 All keys are GUIDs. Entities derive from `BaseEntity` (`Id`, `DateCreated`, `DateUpdated`, `IsActive`);
 the dates are set on save. Deleting a department, employee, leave type or manpower form marks it inactive instead of removing the row.
+
+## Audit log
+
+`Common/Auditing/AuditLogMiddleware.cs` records every create, read, update and delete call to the API,
+including refused ones: the response code, the user and employee ids, and the JSON body with
+passwords and tokens masked. `/api/auth/me` and the log's own pages are left out. Admins read it on
+the Audit log page; there is no way to change or remove entries through the app.
 
 ## Add a migration
 
@@ -113,6 +121,11 @@ deactivated employee cannot sign in, unless they are an admin.
 
 The built-in roles `Admin`, `HR` and `Employee` decide what people can do. Other roles can be added
 on the Roles page, but they grant no extra access until the code checks for them.
+
+## Managers
+
+An employee may have a manager: `ManagerId` points at another employee. The manager must be active,
+and chains of managers cannot form a circle.
 
 ## Lists
 

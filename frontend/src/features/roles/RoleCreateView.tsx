@@ -17,6 +17,7 @@ export function RoleCreateView() {
     <CreateView
       noun="role"
       backTo="/roles"
+      listTitle="Roles"
       hooks={roleHooks}
       fields={fields}
       toInput={(values, existing) => ({

@@ -13,6 +13,9 @@ public class Employee : BaseEntity
     public Department Department { get; set; } = null!;
     public Guid PositionId { get; set; }
     public Position Position { get; set; } = null!;
+    /// <summary>Another employee, or null for someone who reports to nobody.</summary>
+    public Guid? ManagerId { get; set; }
+    public Employee? Manager { get; set; }
     /// <summary>The employee's sign-in account, if any.</summary>
     public Guid? UserId { get; set; }
     public ApplicationUser? User { get; set; }

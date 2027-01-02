@@ -28,6 +28,7 @@ export function EmployeesSection({ isAdmin }: { isAdmin: boolean }) {
     { header: 'Phone', cell: (e) => e.phoneNumber },
     { header: 'Department', cell: (e) => e.departmentName, wrap: true },
     { header: 'Position', cell: (e) => e.positionName, wrap: true },
+    { header: 'Manager', cell: (e) => e.managerName, wrap: true },
     {
       header: 'Hired',
       cell: (e) => (

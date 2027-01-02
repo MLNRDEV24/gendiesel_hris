@@ -22,6 +22,7 @@ type FieldName = EmployeeField | 'accountPassword' | 'accountRole'
 export function EmployeeCreateView({ isAdmin }: { isAdmin: boolean }) {
   const departments = departmentHooks.useAll()
   const positions = positionHooks.useAll()
+  const people = employeeHooks.useAll()
   // Only an admin may list roles, and only an admin can create accounts.
   const roles = useQuery({
     queryKey: ['roles', 'choices'],
@@ -30,7 +31,7 @@ export function EmployeeCreateView({ isAdmin }: { isAdmin: boolean }) {
   })
 
   // Wait for the choices, or the current ones can't be preselected.
-  if (departments.isPending || positions.isPending || (isAdmin && roles.isPending)) {
+  if (departments.isPending || positions.isPending || people.isPending || (isAdmin && roles.isPending)) {
     return <Spinner label="Loading…" />
   }
 
@@ -66,6 +67,19 @@ export function EmployeeCreateView({ isAdmin }: { isAdmin: boolean }) {
         options: choices(positions.data ?? [], existing?.positionId, existing?.positionName),
         value: existing?.positionId ?? '',
       },
+      {
+        name: 'managerId',
+        label: 'Manager (optional)',
+        type: 'select',
+        options: choices(
+          (people.data ?? [])
+            .filter((person) => person.id !== existing?.id)
+            .map((person) => ({ id: person.id, name: `${person.firstName} ${person.lastName} (${person.employeeNumber})` })),
+          existing?.managerId ?? undefined,
+          existing?.managerName ?? undefined,
+        ),
+        value: existing?.managerId ?? '',
+      },
     ]
 
     // Accounts for existing employees are created from the Employees list.
@@ -88,10 +102,12 @@ export function EmployeeCreateView({ isAdmin }: { isAdmin: boolean }) {
     <CreateView
       noun="employee"
       backTo="/employees"
+      listTitle="Employees"
       hooks={employeeHooks}
       fields={fields}
       toInput={({ accountPassword, accountRole, ...values }, existing) => ({
         ...values,
+        managerId: values.managerId || null,
         isActive: existing?.isActive ?? true,
         ...((accountPassword || accountRole)
           ? { account: { password: accountPassword, roleId: accountRole || null } }

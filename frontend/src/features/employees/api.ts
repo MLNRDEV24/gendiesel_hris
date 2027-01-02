@@ -12,6 +12,8 @@ export interface EmployeeInput {
   hireDate: string
   departmentId: string
   positionId: string
+  /** Another employee, or null. */
+  managerId: string | null
   isActive: boolean
   /** Only when creating: the sign-in account to make along with the employee. */
   account?: { password: string; roleId: string | null }
@@ -23,6 +25,7 @@ export interface Employee extends EmployeeInput {
   /** The employee's sign-in account, if any. */
   userId: string | null
   withAccount: boolean
+  managerName: string | null
   positionName: string
   dateCreated: string
   dateUpdated: string | null

@@ -17,6 +17,7 @@ export function DepartmentCreateView() {
     <CreateView
       noun="department"
       backTo="/departments"
+      listTitle="Departments"
       hooks={departmentHooks}
       fields={fields}
       toInput={(values, existing) => ({
