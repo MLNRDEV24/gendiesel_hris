@@ -92,6 +92,12 @@ the HR and Manager roles.
 | GET, POST, PUT, DELETE | `/api/roles` | Admin |
 | GET | `/api/audit-logs`, `/api/audit-logs/{id}` | Admin |
 | GET | `/api/dashboard` | Admin, HR |
+| GET | `/api/leave-balances`, `/api/leave-balances/{id}` | Signed in (own only, unless Admin or HR) |
+| POST, PUT, DELETE | `/api/leave-balances` | Admin, HR |
+| GET, POST, PUT, DELETE | `/api/leave-request-forms` | Signed in (see Leave) |
+| POST | `/api/leave-request-forms/{id}/approve` | The employee's manager, Admin, HR |
+| GET | `/api/notifications` | Signed in |
+| POST | `/api/notifications/read` | Signed in |
 | GET | `/api/pages` | Admin |
 | POST | `/api/pages/views` | Signed in |
 | GET | `/api/positions`, `/api/positions/{id}` | any signed-in user |
@@ -109,6 +115,17 @@ the dates are set on save. Deleting a department, employee, leave type or manpow
 including refused ones: the response code, the user and employee ids, and the JSON body with
 passwords and tokens masked. `/api/auth/me` and the log's own pages are left out. Admins read it on
 the Audit log page; there is no way to change or remove entries through the app.
+
+## Leave
+
+Any account with an employee record can file for leave. `LeaveRequestService.ApplyForLeaveAsync` saves
+the request form, then its dates (`LeaveDate`) under the form's id, and a `Notification` for the
+employee's manager, all in one transaction. A signed-in manager also gets it at once over SignalR.
+
+`ApproveForLeaveAsync` approves a pending request after checking that the employee is active and the
+request is theirs. The employee's manager (the Manager field on their record), HR or an admin may do it.
+People see their own requests; managers also see those of people who report to them. The owner can
+change or cancel a request only while it is pending. Approving does not yet deduct from the leave balance.
 
 ## Page views
 

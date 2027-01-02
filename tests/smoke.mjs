@@ -389,3 +389,84 @@ check('a path that is not a screen is refused (400)', (await view('/<script>')).
 check('only an admin reads page views (403)', (await send('GET', '/api/pages', hr.token)).status === 403)
 await new Promise((resolve) => setTimeout(resolve, 1500))
 check('page views stay out of the audit log', (await find('/api/audit-logs', 'pages/views')).totalCount === 0)
+
+
+// Leave: balances, applying, the manager's notification and approval.
+{
+const bossPassword = `Aa1!${randomBytes(8).toString('hex')}`
+const boss = await (await send('POST', '/api/employees', token, together('SMOKE-BOSS', 'smoke.boss@gendiesel.local', { account: { password: bossPassword, roleId: roleId('Manager') } }))).json()
+const bossSession = await session({ email: boss.email, password: bossPassword })
+const reporting = await send('PUT', `/api/employees/${holder.id}`, token, { ...holderInput, email: 'smoke.moved@gendiesel.local', managerId: boss.id, isActive: true })
+check('the employee account reports to the manager account', (await reporting.json()).managerId === boss.id)
+check('me names the employee record', (await (await call('/api/auth/me', { token: employee.token })).json()).employeeId === holder.id)
+
+const sickLeave = await (await send('POST', '/api/leave-types', token, { title: 'Smoke Sick', isPaid: true })).json()
+const balanceInput = { employeeId: holder.id, leaveTypeId: sickLeave.id, availableBalance: 5.5 }
+const balanceMade = await send('POST', '/api/leave-balances', token, balanceInput)
+const balance = await balanceMade.json()
+check('create leave balance (201)', balanceMade.status === 201 && guid.test(balance.id) && balance.availableBalance === 5.5 && balance.isActive)
+check('a second balance of the same type is 409', (await send('POST', '/api/leave-balances', token, balanceInput)).status === 409)
+check('a negative balance is 400', (await send('POST', '/api/leave-balances', token, { ...balanceInput, availableBalance: -1 })).status === 400)
+const bossBalance = await (await send('POST', '/api/leave-balances', token, { ...balanceInput, employeeId: boss.id })).json()
+const ownBalances = await (await send('GET', '/api/leave-balances', employee.token)).json()
+check('an employee sees only their own balance', ownBalances.totalCount === 1 && ownBalances.items[0].id === balance.id)
+check('and cannot open another (404)', (await send('GET', `/api/leave-balances/${bossBalance.id}`, employee.token)).status === 404)
+check('employee role cannot set balances (403)', (await send('POST', '/api/leave-balances', employee.token, balanceInput)).status === 403)
+
+const bossHub = new HubConnectionBuilder()
+  .withUrl(base + '/hubs/notifications', { accessTokenFactory: () => bossSession.token })
+  .configureLogging(LogLevel.None)
+  .build()
+const pushed = new Promise((resolve) => {
+  bossHub.on('NotificationSaved', () => resolve(true))
+  setTimeout(() => resolve(false), 10000)
+})
+await bossHub.start()
+
+const forms = '/api/leave-request-forms'
+const apply = { employeeId: boss.id, leaveTypeId: sickLeave.id, status: 'Approved', notes: 'Flu', dates: [{ date: '2027-03-02' }, { date: '2027-03-01', notes: 'Morning' }] }
+const applied = await send('POST', forms, employee.token, apply)
+const filed = await applied.json()
+check('an employee files for leave for themselves, as Pending', applied.status === 201 && filed.employeeId === holder.id && filed.status === 'Pending')
+check('with its dates in order, Pending too', filed.dates.map((d) => `${d.date} ${d.status}`).join() === '2027-03-01 Pending,2027-03-02 Pending' && /^\d{4}-\d{2}-\d{2}$/.test(filed.dateFiled))
+check('the signed-in manager is told at once', await pushed)
+await bossHub.stop()
+const told = await (await send('GET', '/api/notifications', bossSession.token)).json()
+check('and keeps a notification of it', told.length === 1 && !told[0].isRead && told[0].leaveRequestFormId === filed.id && told[0].message.includes('Smoke Sick for 2 days from 1 Mar 2027'))
+check('the employee is not sent it', (await (await send('GET', '/api/notifications', employee.token)).json()).length === 0)
+check('leave without dates is 400', (await send('POST', forms, employee.token, { ...apply, dates: [] })).status === 400)
+check('the same date twice is 400', (await send('POST', forms, employee.token, { ...apply, dates: [{ date: '2027-03-05' }, { date: '2027-03-05' }] })).status === 400)
+check('a status that does not exist is 400', (await send('POST', forms, token, { ...apply, status: 'Maybe' })).status === 400)
+
+const requestPath = `${forms}/${filed.id}`
+check('the manager sees the request', (await (await send('GET', forms, bossSession.token)).json()).items.some((f) => f.id === filed.id))
+const change = { leaveTypeId: sickLeave.id, dates: [{ date: '2027-03-01' }, { date: '2027-03-03' }] }
+check('but cannot rewrite it (404)', (await send('PUT', requestPath, bossSession.token, change)).status === 404)
+const changed = await (await send('PUT', requestPath, employee.token, { ...change, status: 'Approved' })).json()
+check('the owner changes the dates while pending', changed.status === 'Pending' && changed.dates.map((d) => d.date).join() === '2027-03-01,2027-03-03')
+
+const approve = (as, employeeId = holder.id) => send('POST', `${requestPath}/approve`, as, { employeeId })
+check('nobody approves their own as an employee (403)', (await approve(employee.token)).status === 403)
+check('another employee id does not find the request (404)', (await approve(token, boss.id)).status === 404)
+const approved = await (await approve(bossSession.token)).json()
+check('the manager approves it, dates and all', approved.status === 'Approved' && approved.dates.every((d) => d.status === 'Approved'))
+check('approving twice is 409', (await approve(bossSession.token)).status === 409)
+check('an approved request cannot be changed by its owner (409)', (await send('PUT', requestPath, employee.token, change)).status === 409)
+check('or cancelled by them (409)', (await send('DELETE', requestPath, employee.token)).status === 409)
+const again = await (await send('PUT', requestPath, token, { ...change, dates: [{ date: '2027-03-01' }, { date: '2027-03-02' }] })).json()
+check('HR can put a removed date back', again.dates.map((d) => d.date).join() === '2027-03-01,2027-03-02')
+
+const theirs = await (await send('POST', forms, token, { ...apply, status: undefined })).json()
+check('HR and admins file for anyone', theirs.employeeId === boss.id)
+check("an employee cannot open someone else's request (404)", (await send('GET', `${forms}/${theirs.id}`, employee.token)).status === 404)
+const pendingOwn = await (await send('POST', forms, employee.token, { ...apply, dates: [{ date: '2027-04-01' }] })).json()
+await send('DELETE', `/api/employees/${holder.id}`, token)
+const blocked = await send('POST', `${forms}/${pendingOwn.id}/approve`, bossSession.token, { employeeId: holder.id })
+check('leave of an inactive employee is not approved (400)', blocked.status === 400)
+await send('PUT', `/api/employees/${holder.id}`, token, { ...holderInput, email: 'smoke.moved@gendiesel.local', managerId: boss.id, isActive: true })
+check('the owner cancels a pending request (204)', (await send('DELETE', `${forms}/${pendingOwn.id}`, employee.token)).status === 204)
+
+check('marking notifications read (204)', (await send('POST', '/api/notifications/read', bossSession.token, {})).status === 204)
+check('leaves none unread', (await (await send('GET', '/api/notifications', bossSession.token)).json()).every((n) => n.isRead))
+check('leave requests search by leave type', (await find(forms, 'smoke sick')).totalCount >= 2)
+}

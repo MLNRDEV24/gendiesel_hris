@@ -8,6 +8,8 @@ namespace GendieselHRIS.Api.Features.Notifications;
 public interface INotificationClient
 {
     Task ReceiveNotification(string message);
+    /// <summary>A notification was saved for this account, to be read from the API.</summary>
+    Task NotificationSaved();
 }
 
 [Authorize]

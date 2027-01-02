@@ -15,6 +15,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
     public DbSet<Onboarding> Onboardings => Set<Onboarding>();
     public DbSet<Page> Pages => Set<Page>();
+    public DbSet<LeaveBalance> LeaveBalances => Set<LeaveBalance>();
+    public DbSet<LeaveRequestForm> LeaveRequestForms => Set<LeaveRequestForm>();
+    public DbSet<LeaveDate> LeaveDates => Set<LeaveDate>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -54,6 +58,42 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             leaveType.Property(l => l.Title).HasMaxLength(100).IsRequired().UseCollation(ignoreCase);
             leaveType.HasIndex(l => l.Title).IsUnique();
+        });
+
+        builder.Entity<LeaveBalance>(balance =>
+        {
+            balance.Property(b => b.AvailableBalance).HasPrecision(5, 2);
+            balance.HasIndex(b => new { b.EmployeeId, b.LeaveTypeId }).IsUnique();
+            balance.HasOne(b => b.Employee).WithMany().HasForeignKey(b => b.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+            balance.HasOne(b => b.LeaveType).WithMany().HasForeignKey(b => b.LeaveTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<LeaveRequestForm>(form =>
+        {
+            form.Property(f => f.Status).HasMaxLength(20).IsRequired();
+            form.Property(f => f.Notes).HasMaxLength(1000);
+            form.HasOne(f => f.Employee).WithMany().HasForeignKey(f => f.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+            form.HasOne(f => f.LeaveType).WithMany().HasForeignKey(f => f.LeaveTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<LeaveDate>(date =>
+        {
+            date.Property(d => d.Status).HasMaxLength(20).IsRequired();
+            date.Property(d => d.Notes).HasMaxLength(500);
+            date.HasIndex(d => new { d.LeaveRequestFormId, d.Date }).IsUnique();
+            date.HasOne(d => d.LeaveRequestForm).WithMany(f => f.Dates).HasForeignKey(d => d.LeaveRequestFormId);
+        });
+
+        builder.Entity<Notification>(notification =>
+        {
+            notification.Property(n => n.Message).HasMaxLength(500).IsRequired();
+            notification.HasOne(n => n.Employee).WithMany().HasForeignKey(n => n.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+            notification.HasOne(n => n.LeaveRequestForm).WithMany().HasForeignKey(n => n.LeaveRequestFormId);
         });
 
         builder.Entity<Onboarding>(onboarding =>

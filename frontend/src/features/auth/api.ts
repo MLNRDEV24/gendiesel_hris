@@ -11,6 +11,8 @@ export interface CurrentUser {
   firstName: string
   lastName: string
   roles: string[]
+  /** Their employee record, if the account has one. */
+  employeeId: string | null
 }
 
 export const login = async (credentials: Credentials) => {

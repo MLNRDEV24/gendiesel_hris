@@ -1,4 +1,4 @@
-import { Bell, BriefcaseBusiness, Building2, CalendarDays, ClipboardList, Eye, FileCheck, LayoutDashboard, LifeBuoy, LogOut, Maximize, Minimize, Menu, ScrollText, PanelLeftClose, PanelLeftOpen, Settings, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react'
+import { Bell, BriefcaseBusiness, Building2, CalendarClock, CalendarDays, ClipboardList, Eye, FileCheck, LayoutDashboard, LifeBuoy, LogOut, Maximize, Minimize, Menu, ScrollText, PanelLeftClose, PanelLeftOpen, Settings, ShieldCheck, Users, Wallet, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import logo from '../../assets/gendiesel-logo.png'
@@ -32,6 +32,8 @@ const sections: { label: string; links: NavItem[] }[] = [
       { to: '/departments', label: 'Departments', icon: Building2, managersOnly: false },
       { to: '/positions', label: 'Positions', icon: BriefcaseBusiness, managersOnly: false },
       { to: '/leave-types', label: 'Leave request types', icon: CalendarDays, managersOnly: false },
+      { to: '/leave-requests', label: 'Leave requests', icon: CalendarClock, managersOnly: false },
+      { to: '/leave-balances', label: 'Leave balances', icon: Wallet, managersOnly: false },
       { to: '/manpower-forms', label: 'Manpower forms', icon: ClipboardList, managersOnly: false, requestersOnly: true },
       { to: '/onboarding', label: 'Onboarding', icon: FileCheck, managersOnly: false },
     ],

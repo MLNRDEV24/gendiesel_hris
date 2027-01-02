@@ -3,8 +3,11 @@ using GendieselHRIS.Api.Common.Auditing;
 using GendieselHRIS.Api.Common.Auth;
 using GendieselHRIS.Api.Common.Pagination;
 using GendieselHRIS.Api.Common.Persistence;
+using GendieselHRIS.Api.Features.LeaveRequestForms;
+using GendieselHRIS.Api.Features.Notifications;
 using GendieselHRIS.Api.Models;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +20,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<IUserIdProvider, UserIdProvider>();
+builder.Services.AddScoped<ILeaveRequestService, LeaveRequestService>();
 builder.Services.AddSingleton<IPaginationService, PaginationService>();
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Program>());
 

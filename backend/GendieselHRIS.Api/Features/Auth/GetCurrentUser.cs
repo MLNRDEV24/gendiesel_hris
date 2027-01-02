@@ -13,7 +13,8 @@ namespace GendieselHRIS.Api.Features.Auth;
 
 public record GetCurrentUserQuery(Guid UserId) : IRequest<CurrentUser?>;
 
-public record CurrentUser(Guid Id, string Email, string FirstName, string LastName, IList<string> Roles);
+public record CurrentUser(
+    Guid Id, string Email, string FirstName, string LastName, IList<string> Roles, Guid? EmployeeId);
 
 public class GetCurrentUserHandler(UserManager<ApplicationUser> users, AppDbContext db)
     : IRequestHandler<GetCurrentUserQuery, CurrentUser?>
@@ -31,11 +32,12 @@ public class GetCurrentUserHandler(UserManager<ApplicationUser> users, AppDbCont
         // Someone with an employee record goes by the name on it, which HR can correct.
         var employee = await db.Employees.AsNoTracking()
             .Where(e => e.UserId == user.Id)
-            .Select(e => new { e.FirstName, e.LastName })
+            .Select(e => new { e.Id, e.FirstName, e.LastName })
             .SingleOrDefaultAsync(cancellationToken);
 
         return new(user.Id, user.Email!,
-            employee?.FirstName ?? user.FirstName, employee?.LastName ?? user.LastName, roles);
+            employee?.FirstName ?? user.FirstName, employee?.LastName ?? user.LastName, roles,
+            employee?.Id);
     }
 }
 

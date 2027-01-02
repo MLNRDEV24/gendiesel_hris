@@ -13,13 +13,17 @@ import { EmployeeCreateView } from './features/employees/EmployeeCreateView'
 import { EmployeesSection } from './features/employees/EmployeesSection'
 import { HelpPage } from './features/help/HelpPage'
 import { AppLayout } from './features/layout/AppLayout'
+import { LeaveBalanceCreateView } from './features/leaveBalances/LeaveBalanceCreateView'
+import { LeaveBalancesSection } from './features/leaveBalances/LeaveBalancesSection'
+import { LeaveRequestCreateView } from './features/leaveRequests/LeaveRequestCreateView'
+import { LeaveRequestsSection } from './features/leaveRequests/LeaveRequestsSection'
 import { LeaveTypeCreateView } from './features/leaveTypes/LeaveTypeCreateView'
 import { LeaveTypesSection } from './features/leaveTypes/LeaveTypesSection'
 import { PositionCreateView } from './features/positions/PositionCreateView'
 import { PositionsSection } from './features/positions/PositionsSection'
 import { ManpowerFormCreateView } from './features/manpowerForms/ManpowerFormCreateView'
 import { ManpowerFormsSection } from './features/manpowerForms/ManpowerFormsSection'
-import { useNotifications } from './features/notifications/useNotifications'
+import { useNotifications, useSavedNotifications } from './features/notifications/useNotifications'
 import { OnboardingCreateView } from './features/onboardings/OnboardingCreateView'
 import { OnboardingsSection } from './features/onboardings/OnboardingsSection'
 import { PagesSection } from './features/pages/PagesSection'
@@ -36,6 +40,8 @@ const DashboardPage = lazy(() =>
 /** Holds the live connection, so it stays open while moving between pages. */
 function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => void }) {
   const { connected, messages } = useNotifications()
+  const saved = useSavedNotifications()
+  const unread = saved.data?.filter((n) => !n.isRead).length ?? 0
   useRecordPageViews()
   const isAdmin = user.roles.includes('Admin')
   const canManage = isAdmin || user.roles.includes('HR')
@@ -43,18 +49,24 @@ function SignedIn({ user, onSignOut }: { user: CurrentUser; onSignOut: () => voi
   const isHr = user.roles.includes('HR')
 
   return (
-    <AppLayout user={user} canManage={canManage} canRequest={canRequest} isAdmin={isAdmin} connected={connected} notifications={messages.length} onSignOut={onSignOut}>
+    <AppLayout user={user} canManage={canManage} canRequest={canRequest} isAdmin={isAdmin} connected={connected} notifications={messages.length + unread} onSignOut={onSignOut}>
       <Suspense fallback={<Spinner label="Loading…" />}>
         <Routes>
-          <Route index element={<DashboardPage canManage={canManage} messages={messages} />} />
+          <Route index element={<DashboardPage canManage={canManage} canFileLeave={user.employeeId !== null} messages={messages} />} />
           <Route path="help" element={<HelpPage canManage={canManage} canRequest={canRequest} />} />
           <Route path="settings" element={<SettingsPage user={user} />} />
           <Route path="departments" element={<DepartmentsSection canManage={canManage} />} />
           <Route path="positions" element={<PositionsSection canManage={canManage} />} />
           <Route path="leave-types" element={<LeaveTypesSection canManage={canManage} />} />
           <Route path="onboarding" element={<OnboardingsSection canManage={canManage} />} />
+          <Route path="leave-requests" element={<LeaveRequestsSection canManage={canManage} employeeId={user.employeeId} />} />
+          <Route path="leave-requests/new" element={<LeaveRequestCreateView canManage={canManage} />} />
+          <Route path="leave-requests/:id/edit" element={<LeaveRequestCreateView canManage={canManage} />} />
+          <Route path="leave-balances" element={<LeaveBalancesSection canManage={canManage} />} />
           {canManage && (
             <>
+              <Route path="leave-balances/new" element={<LeaveBalanceCreateView />} />
+              <Route path="leave-balances/:id/edit" element={<LeaveBalanceCreateView />} />
               <Route path="onboarding/new" element={<OnboardingCreateView />} />
               <Route path="onboarding/:id/edit" element={<OnboardingCreateView />} />
               <Route path="departments/new" element={<DepartmentCreateView />} />

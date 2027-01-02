@@ -2,19 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { CreateView } from '../../components/CreateView'
 import { Spinner } from '../../components/Feedback'
 import type { InputField } from '../../components/FormBuilder'
+import { choices } from '../../helpers/choices'
 import { departmentHooks } from '../departments/api'
 import { positionHooks, type Position } from '../positions/api'
 import { rolesApi } from '../roles/api'
 import { employeeHooks, type Employee, type EmployeeInput } from './api'
-
-/** The active records, plus the current one if it has since been deactivated. */
-function choices(items: { id: string; name: string }[], currentId?: string, currentName?: string) {
-  const options = items.map(({ id, name }) => ({ value: id, label: name }))
-  if (currentId && !options.some((o) => o.value === currentId)) {
-    options.unshift({ value: currentId, label: `${currentName} (inactive)` })
-  }
-  return options
-}
 
 /**
  * Every position with the department it belongs to, for the form to show the chosen one's. Someone

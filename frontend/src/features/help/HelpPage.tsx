@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, ClipboardList, LifeBuoy, Table, UserPlus, type LucideIcon } from 'lucide-react'
+import { BriefcaseBusiness, CalendarClock, ClipboardList, LifeBuoy, Table, UserPlus, type LucideIcon } from 'lucide-react'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 
@@ -30,6 +30,16 @@ const topics: { title: string; icon: LucideIcon; managersOnly: boolean; requeste
     steps: [
       'Open Manpower forms and choose Add form to request a position.',
       'Edit a form to mark it Approved or Rejected.',
+    ],
+  },
+  {
+    title: 'File for leave',
+    icon: CalendarClock,
+    managersOnly: false,
+    steps: [
+      'Open Leave requests and choose File for leave.',
+      'Pick the leave type, add each date and save. Your manager is notified.',
+      'You can change or cancel a request while it is pending. Your manager, HR or an admin approves it.',
     ],
   },
   {

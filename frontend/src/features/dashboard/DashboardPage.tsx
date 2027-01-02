@@ -1,9 +1,12 @@
 import { Bell, Building2, CalendarDays, CircleCheck, CircleX, ClipboardList, Clock, Users, type LucideIcon } from 'lucide-react'
+import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { Alert, Spinner } from '../../components/Feedback'
+import { Link } from 'react-router'
 import { PageHeader } from '../../components/PageHeader'
 import { StatCard } from '../../components/StatCard'
 import { errorMessage } from '../../helpers/errorMessage'
+import { useMarkNotificationsRead, useSavedNotifications } from '../notifications/useNotifications'
 import { useDashboardSummary, type CountByLabel } from './api'
 import { ChartCard } from './ChartCard'
 import { CategoryBars, MonthlyColumns } from './charts'
@@ -75,24 +78,57 @@ function Summary() {
   )
 }
 
-export function DashboardPage({ canManage, messages }: { canManage: boolean; messages: string[] }) {
+/** The saved notifications, which stay until read, after anything that has just arrived. */
+function Notifications({ messages }: { messages: string[] }) {
+  const saved = useSavedNotifications()
+  const markRead = useMarkNotificationsRead()
+  const unread = saved.data?.some((n) => !n.isRead)
+
+  return (
+    <Card title="Notifications" icon={Bell}
+      actions={unread && (
+        <Button variant="secondary" size="sm" disabled={markRead.isPending} onClick={() => markRead.mutate()}>
+          Mark all as read
+        </Button>
+      )}>
+      {saved.error && <Alert>{errorMessage(saved.error)}</Alert>}
+      {messages.length === 0 && !saved.data?.length ? (
+        <p className="text-sm text-muted-foreground-1">None yet.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-card-divider">
+          {messages.map((message, index) => (
+            <li key={messages.length - index} className="py-2 text-sm text-foreground">{message}</li>
+          ))}
+          {saved.data?.map((n) => (
+            <li key={n.id} className={`py-2 text-sm ${n.isRead ? 'text-muted-foreground-1' : 'font-semibold text-foreground'}`}>
+              {n.leaveRequestFormId
+                ? <Link to="/leave-requests" className="hover:text-primary hover:underline">{n.message}</Link>
+                : n.message}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+interface Props {
+  canManage: boolean
+  /** True when the account has an employee record to file leave for. */
+  canFileLeave: boolean
+  messages: string[]
+}
+
+export function DashboardPage({ canManage, canFileLeave, messages }: Props) {
   return (
     <>
-      <PageHeader label="Dashboard" url={canManage ? '/employees/new' : undefined} buttonLabel="Add employee" />
+      <PageHeader label="Dashboard"
+        url={canManage ? '/employees/new' : canFileLeave ? '/leave-requests/new' : undefined}
+        buttonLabel={canManage ? 'Add employee' : 'File for leave'} />
 
       {canManage && <Summary />}
 
-      <Card title="Notifications" icon={Bell}>
-        {messages.length === 0 ? (
-          <p className="text-sm text-muted-foreground-1">None yet.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-card-divider">
-            {messages.map((message, index) => (
-              <li key={messages.length - index} className="py-2 text-sm text-foreground">{message}</li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <Notifications messages={messages} />
     </>
   )
 }

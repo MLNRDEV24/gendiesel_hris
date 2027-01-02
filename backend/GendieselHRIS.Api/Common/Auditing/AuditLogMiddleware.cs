@@ -53,6 +53,8 @@ public class AuditLogMiddleware(RequestDelegate next, IServiceScopeFactory scope
             && !path.StartsWithSegments("/api/audit-logs")
             // Sent on every change of screen, and counted on the Page views page instead.
             && !path.StartsWithSegments("/api/pages/views")
+            // Read on every page load, like the signed-in user.
+            && !(HttpMethods.IsGet(context.Request.Method) && path.StartsWithSegments("/api/notifications"))
             // Addresses that are not part of the API are left out.
             && context.GetEndpoint() is RouteEndpoint { RoutePattern.RawText: { } route }
             && !route.Contains("{**");
